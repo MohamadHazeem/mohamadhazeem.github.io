@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mohamad Hazeem — CV</title>
+<meta name="robots" content="noindex" />
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<!--
+  Source of assets/Mohamad-Hazeem-CV.pdf. Rebuild with: ./cv/build.sh
+  Print layout: four A4 pages, dark theme, same tokens as css/style.css.
+-->
+<style>
+  :root {
+    --bg: #0b0b0d;
+    --card: #121215;
+    --ink: #edeae4;
+    --body: #b9b4ab;
+    --muted: #8f8b83;
+    --line: rgba(237, 234, 228, 0.10);
+    --accent: #d9a44a;
+    --accent-dim: rgba(217, 164, 74, 0.12);
+    --accent-border: rgba(217, 164, 74, 0.45);
+    --font-display: "Clash Display", "Arial Narrow", sans-serif;
+    --font-body: "Satoshi", "Helvetica Neue", Arial, sans-serif;
+    --font-serif: "Instrument Serif", Georgia, serif;
+  }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    color: var(--body);
+    font-family: var(--font-body);
+    font-size: 9.6pt;
+    line-height: 1.5;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    padding: 13mm 15mm 0;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    background: var(--bg);
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  @media screen {
+    body { padding: 24px 0; }
+    .page { margin: 0 auto 24px; box-shadow: 0 0 0 1px var(--line); }
+  }
+
+  /* ---------- header ---------- */
+  .stars { position: absolute; top: 0; right: 0; width: 70mm; height: 45mm; pointer-events: none; }
+  .stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: var(--accent); opacity: .55; }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 36pt;
+    line-height: .95;
+    letter-spacing: .01em;
+    color: var(--ink);
+  }
+  h1 sup { font-size: 10pt; color: var(--accent); vertical-align: top; position: relative; top: 2pt; margin-left: 2pt; }
+  .tagline { margin-top: 5mm; color: var(--ink); font-size: 11.5pt; line-height: 1.45; max-width: 160mm; }
+  .tagline em { font-family: var(--font-serif); font-style: italic; color: var(--accent); font-size: 13pt; }
+  .chips { display: flex; flex-wrap: wrap; gap: 2.2mm; margin-top: 4.5mm; }
+  .chip {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1.3mm 3.6mm;
+    font-size: 7.8pt;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .chip.gold { border-color: var(--accent-border); color: var(--accent); background: var(--accent-dim); }
+
+  /* ---------- sections ---------- */
+  .label {
+    display: flex; align-items: center; gap: 3mm;
+    margin: 5.2mm 0 2.6mm;
+    font-size: 7.4pt; letter-spacing: .22em; text-transform: uppercase; color: var(--accent);
+  }
+  .label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .page > .label:first-child, .page > .stars + .label { margin-top: 0; }
+  p.lead { font-size: 9.8pt; line-height: 1.6; }
+  b, strong { color: var(--ink); font-weight: 500; }
+
+  .numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .num { border: 1px solid var(--line); border-radius: 3mm; padding: 3.4mm 3.6mm; background: var(--card); }
+  .num .v { font-family: var(--font-display); font-weight: 600; font-size: 19pt; color: var(--accent); line-height: 1.1; }
+  .num .k { margin-top: 1.2mm; font-size: 7.6pt; line-height: 1.4; color: var(--muted); }
+
+  .role { margin-bottom: 4mm; }
+  .role-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; }
+  .role-title { font-family: var(--font-display); font-weight: 500; font-size: 12.5pt; color: var(--ink); }
+  .role-meta { font-size: 8pt; color: var(--muted); white-space: nowrap; }
+  .role-tag { margin-top: .8mm; font-size: 7.4pt; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  ul.bul { list-style: none; margin-top: 2mm; }
+  ul.bul li { position: relative; padding-left: 4.5mm; margin-bottom: 1.1mm; font-size: 9pt; line-height: 1.48; }
+  ul.bul li::before { content: ""; position: absolute; left: 1mm; top: 2.1mm; width: 1.4mm; height: 1.4mm; border-radius: 50%; background: var(--accent); opacity: .8; }
+
+  .toolkit { display: flex; flex-wrap: wrap; gap: 2mm; }
+  .toolkit span { border: 1px solid var(--accent-border); border-radius: 999px; padding: 1.1mm 3.2mm; font-size: 7.7pt; color: var(--ink); }
+  .toolkit.plain span { border-color: var(--line); }
+
+  /* ---------- cards ---------- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.6mm; }
+  .card { border: 1px solid var(--line); border-radius: 3mm; padding: 3.6mm 4mm; background: var(--card); break-inside: avoid; }
+  .card h3 { font-family: var(--font-display); font-weight: 500; font-size: 10.6pt; color: var(--ink); }
+  .card .t { margin-top: .9mm; font-size: 6.9pt; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .card p { margin-top: 1.4mm; font-size: 8.2pt; line-height: 1.5; color: var(--muted); }
+  .card.sm { padding: 3mm 3.4mm; }
+  .card.sm h3 { font-size: 9.4pt; }
+  .card.sm p { margin-top: 1mm; font-size: 7.7pt; line-height: 1.45; }
+  .live { display: inline-block; margin-left: 1.5mm; padding: .2mm 1.6mm; border-radius: 999px; font-family: var(--font-body); font-size: 6.4pt; letter-spacing: .08em; text-transform: uppercase; color: var(--bg); background: var(--accent); vertical-align: middle; }
+
+  .sig .card { padding: 4mm 4.4mm; }
+  .sig .card p { font-size: 8.4pt; }
+
+  /* ---------- tables ---------- */
+  .rec { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6mm; }
+  .rec div { display: flex; justify-content: space-between; gap: 3mm; padding: 1.75mm 0; border-bottom: 1px solid var(--line); font-size: 8.4pt; }
+  .rec div span:first-child { color: var(--ink); }
+  .rec div span:last-child { color: var(--muted); font-size: 7.6pt; text-align: right; }
+
+  /* ---------- footer ---------- */
+  .foot {
+    position: absolute; left: 15mm; right: 15mm; bottom: 8mm;
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 2.5mm; border-top: 1px solid var(--line);
+    font-size: 7.2pt; color: var(--muted);
+  }
+  .foot .me { color: var(--accent); }
+  .foot em { font-family: var(--font-serif); font-style: italic; color: var(--accent); font-size: 10pt; }
+</style>
+</head>
+<body>
+
+<!-- ======================= PAGE 1 ======================= -->
+<section class="page">
+  <div class="stars" aria-hidden="true">
+    <i style="top:8mm;right:14mm"></i><i style="top:14mm;right:30mm"></i><i style="top:6mm;right:46mm"></i>
+    <i style="top:22mm;right:8mm"></i><i style="top:27mm;right:24mm;opacity:.3"></i><i style="top:18mm;right:52mm;opacity:.3"></i>
+    <i style="top:33mm;right:40mm;opacity:.25"></i><i style="top:11mm;right:62mm;opacity:.25"></i>
+  </div>
+
+  <h1>MOHAMAD<br />HAZEEM<sup>&reg;</sup></h1>
+  <p class="tagline">Innovation &amp; Adoption Manager · Turning <em>new technology</em> into products people adopt, across the Gulf</p>
+  <div class="chips">
+    <span class="chip">Riyadh, Saudi Arabia</span>
+    <a class="chip" href="tel:+966500317907">+966 50 031 7907</a>
+    <a class="chip" href="mailto:mhamadhazeem2001@gmail.com">mhamadhazeem2001@gmail.com</a>
+    <a class="chip" href="https://www.linkedin.com/in/mohamad-hazeem-27a08228a">linkedin.com/in/mohamad-hazeem-27a08228a</a>
+    <a class="chip gold" href="https://mohamadhazeem.github.io/">✦ mohamadhazeem.github.io — interactive portfolio</a>
+  </div>
+
+  <p class="label">Profile</p>
+  <p class="lead">
+    I turn new technology into products and ways of working that organisations actually use. At Netways, a Microsoft AI Business Solutions Inner Circle partner, I run the path from idea to
+    <b>Microsoft Marketplace</b>, lead the <b>accelerators and AI agents</b> behind it, and help sales teams and customers
+    adopt them, built on four years of enterprise pre-sales: discovery, solution architecture, effort estimation,
+    licensing and the final proposal on <b>Microsoft Dynamics 365, Power Platform, Microsoft 365 Copilot, Azure OpenAI,
+    Microsoft Fabric, Liferay DXP</b> and <b>IBM webMethods</b>. <b>AI-first in everything</b>, with people in charge of the
+    decisions that matter.
+  </p>
+
+  <p class="label">The numbers</p>
+  <div class="numbers">
+    <div class="num"><p class="v">150M+</p><p class="k">SAR in new annual recurring revenue influenced</p></div>
+    <div class="num"><p class="v">70+</p><p class="k">Enterprise engagements closed end-to-end, 12+ industries</p></div>
+    <div class="num"><p class="v">20+</p><p class="k">Accelerators and AI agents built and productised</p></div>
+    <div class="num"><p class="v">30+</p><p class="k">Customer demos and proofs of concept in one quarter</p></div>
+  </div>
+
+  <p class="label">Experience</p>
+  <div class="role">
+    <div class="role-head">
+      <p class="role-title">Innovation &amp; Adoption Manager — Netways</p>
+      <p class="role-meta">Riyadh, SA · Dec 2026 — Present</p>
+    </div>
+    <ul class="bul">
+      <li>Set up the <b>Product Factory</b>: idea intake, committee scoring and stage gates through build, launch and lifecycle, with its Idea Management System on Microsoft Dataverse.</li>
+      <li>Led <b>20+ accelerators and AI agents</b> on Microsoft 365 Copilot, Copilot Studio, Azure OpenAI, Dynamics 365 and Power Platform, and took the first SaaS offers to the <b>Microsoft commercial marketplace</b>.</li>
+      <li>Drove <b>customer adoption</b> with 30+ tailored demos and proofs of concept in one quarter for government, banking, real estate, aviation, telecom and energy customers, in Arabic and English.</li>
+      <li>Drove <b>team adoption</b>: built the AI toolkit the pre-sales team uses every day (opportunity set-up, RFP analysis, proposal generation, meeting capture) and the playbook behind it.</li>
+    </ul>
+  </div>
+  <div class="role">
+    <div class="role-head">
+      <p class="role-title">Pre-Sales &amp; Engagement Officer — Netways</p>
+      <p class="role-meta">Riyadh, SA · Nov 2022 — Dec 2026</p>
+    </div>
+    <ul class="bul">
+      <li>Owned the <b>complete pre-sales lifecycle</b> for top-tier enterprise accounts, from first client engagement to final proposal, contributing to <b>150M+ SAR</b> in new annual recurring revenue and the sales team's yearly quota.</li>
+      <li>Architected tailored solutions across <b>Dynamics 365, Liferay DXP, Microsoft Fabric, Azure</b> and <b>IBM webMethods</b>.</li>
+      <li>Built financial proposals: <b>effort estimation, resource planning and licensing studies</b> for cloud and on-premises environments.</li>
+      <li><b>Led and mentored</b> the Pre-Sales Coordinator team; owned the reusable proposal library that kept quality consistent at scale.</li>
+    </ul>
+  </div>
+
+  <div class="foot"><span><span class="me">Mohamad Hazeem</span> · Innovation &amp; Adoption Manager</span><em>your vision, my blueprint</em><span>Page 1 / 4</span></div>
+</section>
+
+<!-- ======================= PAGE 2 ======================= -->
+<section class="page">
+  <p class="label">Innovation portfolio · AI agents</p>
+  <div class="grid3">
+    <div class="card sm"><h3>Contact Center Agent <span class="live">Live</span></h3><p>Voice, WhatsApp and web chat in Saudi and Gulf Arabic, with live agent assist. Listed on Microsoft Marketplace.</p></div>
+    <div class="card sm"><h3>HR Assistant</h3><p>Employee self-service in Microsoft 365 Copilot, Teams and a web portal, in Arabic and English.</p></div>
+    <div class="card sm"><h3>Recruitment Assistant</h3><p>AI recruitment inside Microsoft 365 Copilot Cowork, from job request to offer.</p></div>
+    <div class="card sm"><h3>AI HR Onboarding</h3><p>Runs a new hire's onboarding from signed offer to settled in the job, across IT, facilities and payroll.</p></div>
+    <div class="card sm"><h3>Finance Agents</h3><p>Agentic finance for the CFO office on Copilot Cowork and Copilot Studio over SAP S/4HANA.</p></div>
+    <div class="card sm"><h3>SOC Agent</h3><p>An AI analyst for managed security operations: triage, investigation and reporting across client tenants.</p></div>
+    <div class="card sm"><h3>Legal Agent</h3><p>Bilingual contract review against a playbook, clause extraction and obligation tracking.</p></div>
+    <div class="card sm"><h3>Compliance Agent</h3><p>Continuous compliance for NCA ECC, PDPL, SAMA CSF and ISO 27001, with automatic evidence collection.</p></div>
+    <div class="card sm"><h3>Tender Agent</h3><p>Buyer-side bid evaluation for procurement committees: criteria, compliance and scoring.</p></div>
+  </div>
+
+  <p class="label">Innovation portfolio · Platforms</p>
+  <div class="grid3">
+    <div class="card sm"><h3>Property Sales &amp; Leasing</h3><p>Off-plan sales and leasing on Dynamics 365, with a 3D buyer and tenant portal and escrow-ready instalments.</p></div>
+    <div class="card sm"><h3>Auto Leasing</h3><p>Ijarah vehicle finance for banks and finance companies in Saudi Arabia and the GCC.</p></div>
+    <div class="card sm"><h3>Agent Control Tower</h3><p>Registry, autonomy levels, approvals, audit and a kill switch for all of an organisation's AI agents.</p></div>
+    <div class="card sm"><h3>Grants</h3><p>Research funding, grants and awards run end to end, from call to final report.</p></div>
+    <div class="card sm"><h3>Innovation Studio</h3><p>Idea campaigns through governed stage gates into funded prototypes and MVPs.</p></div>
+    <div class="card sm"><h3>Attendance</h3><p>Microsoft 365-native check-in and check-out from Teams, Outlook and mobile.</p></div>
+  </div>
+
+  <p class="label">Adoption programme</p>
+  <div class="grid3">
+    <div class="card"><h3>Product Factory</h3><p class="t">Idea to marketplace</p><p>One governed path for every product idea: intake, committee scoring, stage gates, build, launch and lifecycle, on Dataverse.</p></div>
+    <div class="card"><h3>AI for pre-sales</h3><p class="t">Team adoption</p><p>The AI toolkit and playbook the pre-sales team uses daily, and SalesOS, the agentic pre-sales vision with its executive film.</p></div>
+    <div class="card"><h3>One quality bar</h3><p class="t">Standards</p><p>A shared design system, Arabic and English by default, and independent reviews before anything reaches a customer.</p></div>
+  </div>
+
+  <p class="label">The 2026 toolkit — AI in everything</p>
+  <div class="toolkit">
+    <span>Agentic AI &amp; orchestration</span><span>Microsoft 365 Copilot &amp; Cowork</span><span>Copilot Studio</span>
+    <span>Azure OpenAI · AI Foundry</span><span>RAG architecture</span><span>Claude Code</span>
+    <span>Prompt &amp; context engineering</span><span>Dataverse &amp; Power Platform</span><span>SaaS on Microsoft Marketplace</span>
+    <span>Generative UI mock-ups</span><span>AI-assisted estimation</span><span>Responsible AI</span>
+  </div>
+
+  <p class="label">Education</p>
+  <p style="color:var(--ink);font-size:10pt">B.Sc. Computer Science — Lebanese International University, Lebanon</p>
+
+  <div class="foot"><span><span class="me">Mohamad Hazeem</span> · Innovation portfolio</span><em>ideas, adopted</em><span>Page 2 / 4</span></div>
+</section>
+
+<!-- ======================= PAGE 3 ======================= -->
+<section class="page sig">
+  <p class="label">Signature engagements · Pre-sales</p>
+  <div class="grid2">
+    <div class="card"><h3>Ministry of Culture</h3><p class="t">Digital transformation · 16 cultural associations</p><p>Unified 16 associations on one platform: Liferay DXP experience layer, Dynamics 365 CRM operations, customizable e-services and a shared marketplace.</p></div>
+    <div class="card"><h3>Public Investment Fund</h3><p class="t">Enterprise workflow &amp; service modernization</p><p>Liferay DXP platform automating 80+ workflows and 45 services, with Kaleo Workflow, Elasticsearch and Power BI for operational insight.</p></div>
+    <div class="card"><h3>NUPCO</h3><p class="t">National healthcare procurement platform</p><p>Microservices tendering platform for the full source-to-contract lifecycle, with Kafka and Kubernetes for national-scale transparency and compliance.</p></div>
+    <div class="card"><h3>Council of Representatives</h3><p class="t">AI-driven parliamentary documents</p><p>Legacy archives to Microsoft Fabric with Azure Document Intelligence, AI Search and an Azure OpenAI RAG chatbot over legislative data.</p></div>
+    <div class="card"><h3>Saudi Central Bank (SAMA)</h3><p class="t">Platform modernization &amp; FintechSaudi</p><p>SharePoint upgrade, Nintex automation and the FintechSaudi platform: solution, hosting and support model for the Kingdom's central bank.</p></div>
+    <div class="card"><h3>AFC Asian Cup 2027</h3><p class="t">Tournament ERP &amp; managed services</p><p>Full Dynamics 365 ERP and multi-period managed services for the Local Organizing Committee of the continent's flagship tournament.</p></div>
+    <div class="card"><h3>Al Rajhi Bank</h3><p class="t">Transformation PMO resourcing</p><p>Multi-year senior PM and program-manager resourcing for the world's largest Islamic bank: team composition and SLAs for the transformation portfolio.</p></div>
+    <div class="card"><h3>Bank Albilad</h3><p class="t">Dynamics 365 CRM program</p><p>On/off-prem CRM architecture, SAMA integration, complaints handling, chatbot and IVR, DevOps automation and the Sharia Studies Platform.</p></div>
+    <div class="card"><h3>SNB Capital</h3><p class="t">Secure reinvestment portal</p><p>Investor portal with Nafath and 2FA by design, plus a multi-year managed-services agreement for the Liferay DXP PaaS estate.</p></div>
+    <div class="card"><h3>National Water Company</h3><p class="t">AI-powered digital experience</p><p>Liferay DXP unifying digital channels with an AI personalization engine, designed to WCAG accessibility standards.</p></div>
+    <div class="card"><h3>Jeddah Airports (KAIA)</h3><p class="t">CRM, employee portal &amp; AI chatbot</p><p>Dynamics 365 CRM, internal portal and AI chatbot for King Abdulaziz International Airport, with the multi-year SLA behind them.</p></div>
+    <div class="card"><h3>Saudi Football Federation</h3><p class="t">Full-suite Dynamics 365 ERP</p><p>Finance, Supply Chain, HR and Payroll for the national federation, together with Microsoft Teams licensing.</p></div>
+  </div>
+
+  <div class="foot"><span><span class="me">Mohamad Hazeem</span> · Signature engagements</span><em>architecture, made visible</em><span>Page 3 / 4</span></div>
+</section>
+
+<!-- ======================= PAGE 4 ======================= -->
+<section class="page">
+  <p class="label">Full engagement record</p>
+  <div class="rec">
+    <div><span>Saudi Power Procurement</span><span>Multi-bank ERP integration</span></div>
+    <div><span>Bupa Arabia</span><span>CRM &amp; SharePoint managed support</span></div>
+    <div><span>Al Nassr Club</span><span>Full-suite ERP implementation</span></div>
+    <div><span>Effat University</span><span>SSO, Azure &amp; campus services</span></div>
+    <div><span>Riyadh Chamber of Commerce</span><span>ERP migration — D365</span></div>
+    <div><span>Prince Sultan University</span><span>SADAD payment integration</span></div>
+    <div><span>Saudi Venture Capital</span><span>D365 F&amp;O + bank integration</span></div>
+    <div><span>Saudi Electronic University</span><span>Power Platform enablement</span></div>
+    <div><span>Qatar National Bank</span><span>SharePoint &amp; workflow estate</span></div>
+    <div><span>Saudia Academy</span><span>Training management system</span></div>
+    <div><span>National Bank of Bahrain</span><span>Cross-border managed services</span></div>
+    <div><span>Qatar Football Association</span><span>D365 ERP — gold SLA</span></div>
+    <div><span>Derayah Financial</span><span>Microsoft infrastructure &amp; licensing</span></div>
+    <div><span>Qatar Foundation</span><span>Stakeholder system &amp; migration</span></div>
+    <div><span>STC Bank</span><span>D365 CRM development team</span></div>
+    <div><span>Dammam Airports</span><span>D365 ERP managed support</span></div>
+    <div><span>NEMA</span><span>D365 ERP implementation &amp; support</span></div>
+    <div><span>Saudia</span><span>Microsoft solutions support</span></div>
+    <div><span>CST Commission</span><span>User-care system &amp; AI chatbot</span></div>
+    <div><span>Saudi Arabia Railways</span><span>Digital real-estate platform</span></div>
+    <div><span>Ministry of Finance</span><span>PM system reporting</span></div>
+    <div><span>Academy of Defence Industries</span><span>Business Central &amp; SPM</span></div>
+    <div><span>MODON</span><span>Microsoft systems &amp; app development</span></div>
+    <div><span>General Dir. for Prisons</span><span>D365 CRM implementation</span></div>
+    <div><span>King Fahd AF Hospital</span><span>Infrastructure modernization</span></div>
+    <div><span>Chevron Phillips (S-Chem)</span><span>Application modernization</span></div>
+    <div><span>Royal Clinics</span><span>D365 ERP &amp; platinum support</span></div>
+    <div><span>Johnson Controls</span><span>York mobile application</span></div>
+    <div><span>GNP Medical Care</span><span>D365 CSP &amp; IQVIA integration</span></div>
+  </div>
+
+  <p class="label">Certifications</p>
+  <div class="rec">
+    <div><span>D365 Customer Insights</span><span>Functional Consultant</span></div>
+    <div><span>D365 Customer Service</span><span>Functional Consultant</span></div>
+    <div><span>D365 Field Service</span><span>Functional Consultant</span></div>
+    <div><span>D365 Sales</span><span>Functional Consultant</span></div>
+    <div><span>Power Platform</span><span>Functional Consultant</span></div>
+    <div><span>Azure Fundamentals</span><span>AZ-900</span></div>
+    <div><span>D365 CRM Fundamentals</span><span>MB-910</span></div>
+    <div><span>D365 ERP Fundamentals</span><span>MB-920</span></div>
+    <div><span>Power Platform Fundamentals</span><span>PL-900</span></div>
+    <div><span>Catalyst Pre-Sales</span><span>Microsoft Partner Immersion</span></div>
+    <div><span>Liferay DXP</span><span>Pre-Sales Accreditation</span></div>
+    <div><span>Liferay DXP</span><span>Solution Consultant Enablement</span></div>
+    <div><span>IBM webMethods</span><span>Integration Foundations</span></div>
+    <div><span>Claude Code 101</span><span>Anthropic · Claude Academy</span></div>
+  </div>
+
+  <p class="label">Core competencies &amp; languages</p>
+  <div class="toolkit plain">
+    <span>Innovation Management</span><span>Technology Adoption</span><span>Product Management</span><span>Change Management</span>
+    <span>Pre-Sales Strategy</span><span>Solution Architecture</span><span>Proposal Management</span><span>Effort &amp; Cost Estimation</span>
+    <span>Licensing Studies</span><span>Stakeholder Engagement</span><span>Team Leadership</span><span>Arabic — native</span><span>English — fluent</span>
+  </div>
+
+  <div class="foot"><span><span class="me">Mohamad Hazeem</span> · mhamadhazeem2001@gmail.com · mohamadhazeem.github.io</span><em>let's build what's next</em><span>Page 4 / 4</span></div>
+</section>
+
+</body>
+</html>
