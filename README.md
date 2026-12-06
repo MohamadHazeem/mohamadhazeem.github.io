@@ -171,3 +171,12 @@ list and contact links.
 - Lenis 1.1 — smooth scrolling
 - Three.js 0.165 — hero particle field
 - Fonts: Clash Display + Satoshi (Fontshare), Instrument Serif (Google)
+
+## CV
+
+`cv/index.html` is the single source of the CV (four A4 pages, same tokens as the site).
+
+- `./cv/build.sh` prints it with headless Chrome to `assets/Mohamad-Hazeem-CV.pdf` (the site's download).
+- `python3 cv/build_docx.py` writes a plain, ATS-friendly Word version (`cv/*.docx`, git-ignored).
+
+Copies of each release go to Google Drive, `02 CVs & Cover Letters/` (older ones in `Older versions/`).
