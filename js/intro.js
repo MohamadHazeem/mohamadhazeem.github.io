@@ -67,7 +67,7 @@
     }
     const began = performance.now();
     function paint(now) {
-      const t = Math.min(1,Math.max(0,(now-began)/900));
+      const t = Math.min(1,Math.max(0,(now-began)/1100));
       ctx.clearRect(0,0,width,height);
       for (const dot of dots) {
         const progress = Math.max(0,(t-dot.delay)/(1-dot.delay));
@@ -76,7 +76,7 @@
         const r = dot.radius;
         ctx.fillRect(dot.x+dot.dx*spread-r/2,dot.y+dot.dy*spread-r/2,r,r);
       }
-      counter.textContent = t===1 ? '660+' : Math.floor(660*(1-(1-t)**2));
+      counter.textContent = t===1 ? '660+' : Math.floor(660*t*t*(3-2*t));
       if (t<1) frame = requestAnimationFrame(paint);
       else timeout = setTimeout(()=>{
         // Keep the final frame during a slow Three.js load, with a bounded fallback.
@@ -86,7 +86,7 @@
           document.addEventListener('worldready',handoff,{once:true});
           timeout=setTimeout(skip,900);
         }
-      },370);
+      },650);
     }
     paint(began);
   }

@@ -619,3 +619,6 @@ footer a{margin-left:auto}
   .controls{height:54px}
   .rotate{display:none}
 }
+
+/* Contact on phone: start at the top instead of centring in the viewport. */
+@media(max-width:900px){#contact.frame{min-height:auto;align-items:flex-start}}
