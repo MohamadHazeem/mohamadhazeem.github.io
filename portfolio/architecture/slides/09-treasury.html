@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920"><title>09 Treasury · Mohamad Hazeem</title><link rel="stylesheet" href="theme.css"></head>
+<body>
+<section class="slide s9">
+<header>
+<div class="kicker">Reference architecture · 09</div>
+<div class="chip">Reference architecture · illustrative</div><h1 style="font-size:64px">Integration &amp; <em>multi-bank treasury</em></h1>
+<div class="sub">Four banks exchange ISO 20022 messages with the ERP through host-to-host SFTP and APIs.</div></header>
+<main>
+<svg class="net" viewBox="0 0 1760 728" aria-hidden="true">
+<defs>
+<marker id="end9" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L12 6L0 12Z" fill="#ffcf79"/></marker>
+<linearGradient id="edge9" x2=".85" y2="1"><stop stop-color="#9d6b27"/><stop offset=".45" stop-color="#ffdd91"/><stop offset="1" stop-color="#b37c31"/></linearGradient>
+<linearGradient id="glass9" x2=".88" y2="1"><stop stop-color="#6b4821"/><stop offset=".42" stop-color="#221d16"/><stop offset=".72" stop-color="#382915"/><stop offset="1" stop-color="#98642a"/></linearGradient>
+<radialGradient id="light9"><stop stop-color="#fff5d1"/><stop offset=".2" stop-color="#ffbf4e" stop-opacity=".8"/><stop offset="1" stop-color="#ef9519" stop-opacity="0"/></radialGradient>
+</defs>
+<path class="wire hot" d="M260 176H300" marker-end="url(#end9)" marker-start="url(#end9)"/>
+<path class="wire hot" d="M1160 176H1200" marker-end="url(#end9)" marker-start="url(#end9)"/>
+<path class="wire hot" d="M730 344V528" marker-end="url(#end9)"/>
+<g transform="translate(730 436)"><circle r="21" fill="url(#light9)"/><circle r="4" fill="#fff2bf"/></g><path class="wire " d="M260 628H300" marker-end="url(#end9)"/>
+<path class="wire " d="M1160 628H1200" marker-end="url(#end9)"/>
+</svg>
+<div class="box card column erp" style="--col:1;--span:2;--y:0px;--h:344px"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6 M3 12C3 17 21 17 21 12"/></svg><h2>Treasury ERP</h2><div class="secondary">Payment runs<br>&amp; ledger entries</div></div>
+<div class="box card column focal hub" style="--col:3;--span:6;--y:0px;--h:344px"><h2>Integration hub</h2><div class="row spread "><div class="row "><img src="../icons/api.svg" alt=""><span>API Management</span></div><div class="row "><img src="../icons/logic.svg" alt=""><span>Logic Apps</span></div><div class="row "><img src="../icons/bus.svg" alt=""><span>Service Bus</span></div></div><div class="row"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H9V9H3Z M15 15H21V21H15Z M9 6H18V12 M15 18H6V12"/></svg><span>or IBM webMethods</span></div><div class="row spread rule"><div class="row "><img src="../icons/storage.svg" alt=""><span>Azure Storage · SFTP</span></div><div class="row "><img src="../icons/vault.svg" alt=""><div><h2>Key Vault</h2><small>PGP signing key</small></div></div></div></div>
+<div class="box card bankset" style="--col:9;--span:4;--y:0px;--h:344px"><div class="center column"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8L12 2L22 8Z M5 11V18 M10 11V18 M14 11V18 M19 11V18 M2 21H22"/></svg><h2>Bank A</h2></div><div class="center column"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8L12 2L22 8Z M5 11V18 M10 11V18 M14 11V18 M19 11V18 M2 21H22"/></svg><h2>Bank B</h2></div><div class="center column"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8L12 2L22 8Z M5 11V18 M10 11V18 M14 11V18 M19 11V18 M2 21H22"/></svg><h2>Bank C</h2></div><div class="center column"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8L12 2L22 8Z M5 11V18 M10 11V18 M14 11V18 M19 11V18 M2 21H22"/></svg><h2>Bank D</h2></div></div>
+<div class="box card tokens" style="--col:1;--span:5;--y:384px;--h:104px"><div class="center"><b>pain.001</b>Payments →</div><div class="center"><b>pain.002</b>← Status</div></div>
+<div class="box card tokens" style="--col:6;--span:7;--y:384px;--h:104px"><b class="tint">ISO 20022</b><div class="center"><b>camt.053</b>← Statements</div><div class="center"><b>camt.054</b>← Debit / credit notices</div></div>
+<div class="box card column" style="--col:1;--span:2;--y:528px;--h:200px"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2H16L21 7V18H8Z M16 2V7H21 M4 6V22H17 M11 11H18 M11 14H16"/></svg><h2>Ledger feed</h2></div>
+<div class="box card focal match" style="--col:3;--span:6;--y:528px;--h:200px"><div class="row "><img src="../icons/finance.svg" alt=""><div><h2>Dynamics 365 Finance · advanced bank reconciliation</h2><small>Match bank statements to ledger entries</small></div></div></div>
+<div class="box card column desk" style="--col:9;--span:4;--y:528px;--h:200px"><div class="row "><img src="../icons/powerapps.svg" alt=""><div><h2>Power Apps workbench</h2><small>Exceptions</small></div></div><div class="row "><img src="../icons/monitor.svg" alt=""><div><h2>Azure Monitor</h2><small>Alerts</small></div></div></div>
+</main>
+<footer><span>Mohamad Hazeem · Pre-Sales &amp; Solution Architecture Portfolio</span><a href="https://mohamadhazeem.github.io">mohamadhazeem.github.io</a><b>09 / 13</b></footer>
+</section>
+</body></html>

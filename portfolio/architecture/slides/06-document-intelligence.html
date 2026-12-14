@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920"><title>06 Document Intelligence · Mohamad Hazeem</title><link rel="stylesheet" href="theme.css"></head>
+<body>
+<section class="slide s6">
+<header>
+<div class="kicker">Reference architecture · 06</div>
+<div class="chip">Reference architecture · illustrative</div><h1 style="font-size:64px">Document intelligence and RAG <em>over Arabic archives</em></h1>
+<div class="sub">Search returns only passages the reader can access. Each answer cites the original scan.</div></header>
+<main>
+<svg class="net" viewBox="0 0 1760 728" aria-hidden="true">
+<defs>
+<marker id="end6" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L12 6L0 12Z" fill="#ffcf79"/></marker>
+<linearGradient id="edge6" x2=".85" y2="1"><stop stop-color="#9d6b27"/><stop offset=".45" stop-color="#ffdd91"/><stop offset="1" stop-color="#b37c31"/></linearGradient>
+<linearGradient id="glass6" x2=".88" y2="1"><stop stop-color="#6b4821"/><stop offset=".42" stop-color="#221d16"/><stop offset=".72" stop-color="#382915"/><stop offset="1" stop-color="#98642a"/></linearGradient>
+<radialGradient id="light6"><stop stop-color="#fff5d1"/><stop offset=".2" stop-color="#ffbf4e" stop-opacity=".8"/><stop offset="1" stop-color="#ef9519" stop-opacity="0"/></radialGradient>
+</defs>
+<path class="wire hot" d="M280 144v48" marker-end="url(#end6)"/>
+<path class="wire hot" d="M280 336v48" marker-end="url(#end6)"/>
+<path class="wire hot" d="M280 528v48" marker-end="url(#end6)"/>
+<path class="wire hot" d="M560 648H600" marker-end="url(#end6)"/>
+<path class="wire hot" d="M728 560V504" marker-end="url(#end6)"/>
+<g transform="translate(728 532)"><circle r="21" fill="url(#light6)"/><circle r="4" fill="#fff2bf"/></g><path class="wire hot" d="M1184 504V640H1350" marker-end="url(#end6)"/>
+<path class="wire " d="M1310 192H1350" marker-end="url(#end6)"/>
+<path class="wire dash" d="M1350 376H1310" marker-end="url(#end6)"/>
+</svg>
+<div class="box card intake" style="--col:1;--span:4;--y:0px;--h:144px"><span class="num">1</span><div class="row "><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2H16L21 7V18H8Z M16 2V7H21 M4 6V22H17 M11 11H18 M11 14H16"/></svg><div><h2>Archive intake</h2><small>Scans &amp; legacy archives</small></div></div></div>
+<div class="box card intake" style="--col:1;--span:4;--y:192px;--h:144px"><span class="num">2</span><div class="row "><img src="../icons/ocr.svg" alt=""><div><h2>Azure Document Intelligence</h2><small>Arabic &amp; English OCR · layout</small></div></div></div>
+<div class="box card intake" style="--col:1;--span:4;--y:384px;--h:144px"><span class="num">3</span><div class="row "><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17"/></svg><div><h2>Chunk, enrich &amp; embed</h2><small>multilingual embeddings</small></div></div></div>
+<div class="box card intake" style="--col:1;--span:4;--y:576px;--h:144px"><span class="num">4</span><div class="row "><img src="../icons/search.svg" alt=""><div><h2>Azure AI Search</h2><small>Hybrid vector + keyword search</small></div></div></div>
+<div class="box card column focal chat" style="--col:5;--span:5;--y:0px;--h:504px"><div class="row"><span class="num">5</span><img src="../icons/openai.svg" alt=""><h2>Azure OpenAI · chat app</h2></div><div class="question"><div lang="ar" dir="rtl">متى يبدأ التسجيل؟</div><small>When does registration open?</small></div><div class="reply"><div lang="ar" dir="rtl">يبدأ التسجيل في شهر مايو.<br><span class="tint">المصدر · دليل التسجيل، ص ٤</span></div><small>Registration opens in May. <br>Registration guide, p. 4</small></div></div>
+<div class="box card column insights" style="--col:10;--span:3;--y:560px;--h:160px"><div class="row"><span class="num">6</span><h2>Usage &amp; quality</h2></div><div class="center"><div class="row "><img src="../icons/fabric.svg" alt=""><span>Fabric Lakehouse</span></div><div class="row "><img src="../icons/power-bi.svg" alt=""><span>Power BI</span></div></div></div>
+<div class="box card column review" style="--col:10;--span:3;--y:0px;--h:504px"><h2>Evaluation loop</h2><div class="row "><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12A9 9 0 0 1 19 6L21 9 M21 3V9H15 M21 12A9 9 0 0 1 5 18L3 15 M3 21V15H9"/></svg><div><h2>Golden questions</h2><small>Retest after reindexing</small></div></div><div class="row "><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12A10 10 0 1 1 12 2 M17 12A5 5 0 1 1 12 7 M12 12L21 3 M17 3H21V7"/></svg><div><h2>Groundedness score</h2><small>Check the answer against the cited text</small></div></div></div>
+<div class="box card" style="--col:5;--span:3;--y:560px;--h:160px"><div class="row "><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10H20V22H4Z M7 10V7A5 5 0 0 1 17 7V10 M12 15V17"/></svg><div><h2>Access trimming</h2><small>Filter by user</small></div></div></div>
+</main>
+<footer><span>Mohamad Hazeem · Pre-Sales &amp; Solution Architecture Portfolio</span><a href="https://mohamadhazeem.github.io">mohamadhazeem.github.io</a><b>06 / 13</b></footer>
+</section>
+</body></html>
