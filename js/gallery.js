@@ -23,7 +23,7 @@ export function init(getLenis){
   const count=slides.length;
   let index=0,scale=1,x=0,y=0;
   function zoom(to,dx=0,dy=0){
-    const z=Math.min(6,Math.max(1,to));
+    const z=Math.min(10,Math.max(1,to));
     const width=Math.min(img.clientWidth,img.clientHeight*16/9);
     const constrain=(n,limit)=>Math.sign(n)*Math.min(Math.abs(n),Math.max(0,limit/2));
     x=constrain((x-dx)*z/scale+dx,width*z-img.clientWidth);
@@ -32,11 +32,18 @@ export function init(getLenis){
     img.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
     pan.style.cursor=scale===1?'zoom-in':'grab';
   }
+  function fit(){
+    x=y=0;
+    const fill=phone.matches ? Math.max(1,img.clientHeight*16/9/img.clientWidth) : 1;
+    zoom(fill);
+    // Start at the left margin so headings read from their first word.
+    if(fill>1){x=img.clientWidth*(scale-1)/2;zoom(scale);}
+  }
   function showFull(){
     img.src=url(index);
     img.alt=slides[index].slice(1).join('. ');
     $('.controls span').textContent=pad(index+1)+' / '+count;
-    zoom(1);
+    fit();
   }
   let dragged=false;
   const cards=slides.map((slide,i)=>{
@@ -54,6 +61,25 @@ export function init(getLenis){
     };
     return button;
   });
+  // Keep rapid navigation from flooding the connection with offscreen requests.
+  const queue=new Set();
+  let loading=0;
+  function loadThumbnails(){
+    while(loading<3&&queue.size){
+      const next=queue.has(index)?index:queue.values().next().value;
+      queue.delete(next);
+      const card=cards[next],thumb=card.firstChild;
+      if(thumb.hasAttribute('src'))continue;
+      loading++;
+      thumb.onload=thumb.onerror=event=>{
+        if(event.type==='load')card.style.setProperty('--cover',`url("${thumb.src}")`);
+        else thumb.removeAttribute('src');
+        loading--;
+        loadThumbnails();
+      };
+      thumb.src=url(next,'-thumb');
+    }
+  }
   function select(n){
     const restore=stage.contains(document.activeElement);
     index=(count+n)%count;
@@ -63,17 +89,17 @@ export function init(getLenis){
       el.tabIndex=d===0?0:-1;
       el.setAttribute('aria-hidden',!!d);
       el.style.zIndex=String(4-level);
-      el.style.opacity=level>2?0:1;
+      el.style.opacity=level>2 ? 0 : level&&!phone.matches ? .45 : 1;
       el.style.pointerEvents=level>2?'none':'auto';
       el.style.transform=phone.matches
         ? `translate(${d*2}%,${-level*6}%) scale(${1-level*.05}) rotate(${d*2}deg)`
         : `translateX(${d*87}%) translateZ(${-level*245}px) rotateY(${-d*34}deg) scale(${1-level*.08})`;
-      if(level<=2&&!el.firstChild.hasAttribute('src')){
-        const thumb=el.firstChild;
-        thumb.onload=()=>el.style.setProperty('--cover',`url("${thumb.src}")`);
-        thumb.src=url(i,'-thumb');
-      }
     });
+    for(const d of [0,-1,1,-2,2]){
+      const i=(index+d+count)%count;
+      if(!cards[i].firstChild.hasAttribute('src'))queue.add(i);
+    }
+    loadThumbnails();
     const [,kicker,title,caption]=slides[index];
     info.querySelector('.meta').textContent=pad(index+1)+' / '+count+'  ·  '+kicker;
     info.querySelector('h3').textContent=title;
@@ -90,7 +116,7 @@ export function init(getLenis){
   $('.minus').onclick=()=>zoom(scale/1.5);
   const anchor=(cx,cy)=>[cx-img.offsetLeft-img.clientWidth/2,cy-img.offsetTop-img.clientHeight/2];
   pan.ondblclick=e=>zoom(scale===1?2.5:1,...anchor(e.clientX,e.clientY));
-  addEventListener('resize',()=>{if(viewer.open)zoom(scale);});
+  addEventListener('resize',()=>{if(viewer.open)fit();});
   stage.addEventListener('keydown',onKey);
   viewer.addEventListener('keydown',onKey);
   function onKey(e){
