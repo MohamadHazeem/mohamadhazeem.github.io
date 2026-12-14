@@ -1,91 +1,97 @@
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const intro = document.querySelector('.intro');
-  const counter = intro.querySelector('b');
-  counter.parentNode.replaceChildren(counter, ' / 660 won opportunities');
   if (reduced.matches || location.hash) return;
   try {
     if (sessionStorage.mhSeen) return;
     sessionStorage.mhSeen = '1';
   } catch { return; }
 
-  // The classic script precedes the SVG sprite. Start as soon as the parser reaches it.
+  const intro = document.querySelector('.intro');
+  const counter = intro.querySelector('b');
+  const ctx = intro.querySelector('canvas').getContext('2d');
+  counter.parentNode.replaceChildren(counter, ' won opportunities');
+  intro.hidden = false;
+  // Keep the count readable while dots pass through its row.
+  counter.parentNode.style.position = 'relative';
+  // This classic script precedes the SVG sprite. Wait for both the path and sampler.
+  const sampler = import(new URL('world-masks.js',document.currentScript.src));
   const observer = new MutationObserver(start);
   observer.observe(document.body, {childList:true, subtree:true});
   function start() {
-    const path = document.querySelector('#mark path');
-    if (!path) return;
+    if (!document.querySelector('#mark path')) return;
     observer.disconnect();
-    const ctx = intro.querySelector('canvas').getContext('2d');
-    const {width, height} = ctx.canvas;
-    ctx.canvas.style.width = 'min(91vw, 550px)';
-    ctx.canvas.style.marginBlock = '-3%';
-    ctx.save();
-    ctx.translate(width/2, height/2);
-    ctx.scale(240/68, 240/68);
-    ctx.translate(-34, -18);
-    ctx.fill(new Path2D(path.getAttribute('d')));
-    ctx.restore();
-
-    const mask = ctx.getImageData(0, 0, width, height).data;
-    const dots = [];
-    for (let y=0; y<height; y+=2) for (let x=0; x<width; x+=2) {
-      if (mask[(y*width+x)*4+3]<128) continue;
-      const angle = Math.random()*Math.PI*2, r = 30+Math.random()*310;
-      dots.push([x, y, Math.cos(angle)*r, Math.sin(angle)*r*.55, Math.random()]);
-    }
-    const gold = ctx.createLinearGradient(210,95,410,228);
-    gold.addColorStop(0,'#ffdf9e');
-    gold.addColorStop(.55,'#edb85e');
-    gold.addColorStop(1,'#cf8a32');
-    ctx.fillStyle = gold;
-    let frame, timeout, departing;
-    const began = performance.now();
-    function finish() {
-      clearTimeout(timeout);
-      cancelAnimationFrame(frame);
-      document.removeEventListener('keydown', finish);
-      reduced.removeEventListener('change', finish);
-      intro.onclick = null;
-      // Cue the name reveal under the fade so the full name never flashes first.
-      intro.classList.add('leaving');
-      document.dispatchEvent(new Event('introend'));
-      const duration = reduced.matches ? 0 : 440;
-      const fade = intro.animate([{opacity:1},{opacity:0}], {duration, easing:'ease-in-out'});
-      const model = document.querySelector('#home .model');
-      if (model && duration && performance.now()-began>=1050) {
-        const from = ctx.canvas.getBoundingClientRect(), to = model.getBoundingClientRect();
-        const x = to.left+to.width/2-from.left-from.width/2;
-        const y = to.top+to.height/2-from.top-from.height/2;
-        ctx.canvas.animate([{transform:'none'},{transform:`translate(${x}px,${y}px)`}],
-          {duration, easing:'cubic-bezier(.4,0,.2,1)'});
-        counter.parentNode.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'});
-        departing = performance.now();
-        frame = requestAnimationFrame(paint);
-      }
-      fade.onfinish = () => {
-        cancelAnimationFrame(frame);
-        intro.hidden = true;
-      };
-    }
-    function paint(now) {
-      const t = Math.min(1,(now-began)/1050);
-      ctx.clearRect(0,0,width,height);
-      for (const [x,y,dx,dy,seed] of dots) {
-        const spread = departing ? Math.max(0,(now-departing)/440-seed*.14)**1.4
-          : Math.max(0,1-t*(1.6-.6*seed))**3;
-        const size = 1.05+seed*1.15;
-        ctx.fillRect(x+dx*spread,y+dy*spread,size,size);
-      }
-      counter.textContent = Math.round(660*(1-(1-t)**2));
-      if (t<1 || departing) frame = requestAnimationFrame(paint);
-    }
-    intro.hidden = false;
-    intro.onclick = finish;
-    document.addEventListener('keydown', finish);
-    reduced.addEventListener('change', finish);
-    paint(began);
-    timeout = setTimeout(finish, 1230);
+    sampler.then(({sampleShape})=>play(sampleShape)).catch(skip);
   }
+  let frame, timeout;
+  function skip() { finish(null); }
+  function finish(detail) {
+    if (intro.hidden) return;
+    clearTimeout(timeout);
+    cancelAnimationFrame(frame);
+    document.removeEventListener('keydown',skip);
+    reduced.removeEventListener('change',skip);
+    intro.onclick = null;
+    if (detail && innerWidth<=900 && !reduced.matches) {
+      // Reveal the lower hero copy as the particles clear its space.
+      for(const el of document.querySelectorAll('#home .buttons,#home .proof'))
+        el.animate([{opacity:0},{opacity:1}],{duration:240,delay:el.matches('.proof')?320:180,fill:'backwards'});
+    }
+    intro.hidden = true;
+    document.dispatchEvent(new CustomEvent('introend',{detail}));
+  }
+  function play(sampleShape) {
+    if (intro.hidden) return;
+    const phone = innerWidth<=900;
+    const size = Math.min(innerWidth*.55,innerHeight*.47,346);
+    const points = sampleShape(null,phone?3100:7400,phone);
+    const dpr = Math.min(2,devicePixelRatio);
+    const width = innerWidth, height = innerHeight;
+    const cx = width/2, cy = height/2-22;
+    ctx.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    ctx.canvas.width = width*dpr;
+    ctx.canvas.height = height*dpr;
+    ctx.scale(dpr,dpr);
+    counter.parentNode.style.transform = 'translateY('+size*.31+'px)';
+    const gold = ctx.createLinearGradient(cx-size*.46,cy-size*.2,cx+size*.46,cy+size*.2);
+    gold.addColorStop(0,'#ffe5a9');
+    gold.addColorStop(.55,'#f8c465');
+    gold.addColorStop(1,'#d79238');
+    ctx.fillStyle = gold;
+    const dots = [];
+    for(let i=0;i<points.length && points[i+2];i+=3) {
+      const x=cx+points[i]*size, y=cy+points[i+1]*size;
+      const seed=Math.random();
+      dots.push({x,y,dx:Math.random()*width-x,dy:Math.random()*height-y,
+        delay:Math.random()*(points[i+2]>1?.14:.54), radius:.96+seed*.8,
+        alpha:Math.min(1,points[i+2]*(.8+seed*.5))});
+    }
+    const began = performance.now();
+    function paint(now) {
+      const t = Math.min(1,Math.max(0,(now-began)/900));
+      ctx.clearRect(0,0,width,height);
+      for (const dot of dots) {
+        const progress = Math.max(0,(t-dot.delay)/(1-dot.delay));
+        const spread = t===1 ? 0 : 2**(-10*progress);
+        ctx.globalAlpha = dot.alpha*(1-.48*spread);
+        const r = dot.radius;
+        ctx.fillRect(dot.x+dot.dx*spread-r/2,dot.y+dot.dy*spread-r/2,r,r);
+      }
+      counter.textContent = t===1 ? '660+' : Math.floor(660*(1-(1-t)**2));
+      if (t<1) frame = requestAnimationFrame(paint);
+      else timeout = setTimeout(()=>{
+        // Keep the final frame during a slow Three.js load, with a bounded fallback.
+        const handoff = ()=>finish({points,size,cx,cy});
+        if (intro.dataset.ready) handoff();
+        else {
+          document.addEventListener('worldready',handoff,{once:true});
+          timeout=setTimeout(skip,900);
+        }
+      },370);
+    }
+    paint(began);
+  }
+  intro.onclick = skip;
+  document.addEventListener('keydown',skip);
+  reduced.addEventListener('change',skip);
   start();
 })();

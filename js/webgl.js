@@ -9,6 +9,49 @@ const context = canvas.getContext('webgl2', {alpha:true, antialias:false, powerP
 if (context) build();
 else document.body.classList.add('poster');
 
+// Paint connections in each ribbon's own coordinates. The CSS marquee carries
+// them with the logos even when the world is asleep or the ribbon is paused.
+function linkLogos() {
+  const ribbons=new ResizeObserver(entries=>{
+    const groups=new Set(entries.map(({target})=>target.closest('.ribbon>div')));
+    for(const group of groups) {
+      if(reduced.matches) {
+        group.style.backgroundImage='';
+        continue;
+      }
+      const logos=[...group.querySelectorAll('img')];
+      const w=group.offsetWidth, h=group.offsetHeight;
+      if(!w || logos.some(img=>!img.offsetWidth))continue;
+      let nodes='',lines='';
+      const anchors=logos.map((img,i)=>{
+        const x=img.offsetLeft+img.offsetWidth/2;
+        const y=h/2+(i%2?1:-1)*(img.offsetHeight/2+6);
+        nodes+='<circle cx="'+x+'" cy="'+y+'" r="2"/>';
+        return {x,y};
+      });
+      // Cross the row only in the gap between adjacent marks. Wrap at the seam.
+      for(let i=0;i<logos.length;i++){
+        const a=anchors[i], b=anchors[(i+1)%logos.length];
+        const right=logos[i].offsetLeft+logos[i].offsetWidth;
+        const left=i+1<logos.length?logos[i+1].offsetLeft:w+logos[0].offsetLeft;
+        const mid=(left+right)/2, end=b.x+(i+1===logos.length?w:0);
+        lines+='M'+a.x+' '+a.y+' L'+right+' '+a.y+' '+mid+' '+h/2+' '+left+' '+b.y+' '+end+' '+b.y;
+        nodes+='<circle cx="'+mid+'" cy="'+h/2+'" r="1.4"/>';
+      }
+      const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'+
+        '<g id="links"><path d="'+lines+'" fill="none" stroke="#efb253" stroke-opacity=".27"/>'+
+        '<g fill="#ffca79" opacity=".76">'+nodes+'</g></g><use href="#links" x="-'+w+'"/></svg>';
+      group.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+    }
+  });
+  for(const group of document.querySelectorAll('#wins .wall .ribbon>div')){
+    group.style.position='relative';
+    ribbons.observe(group);
+    for(const img of group.querySelectorAll('img')) ribbons.observe(img);
+  }
+}
+document.addEventListener('DOMContentLoaded',linkLogos,{once:true});
+
 function build() {
   const renderer = new THREE.WebGLRenderer({canvas,context,alpha:true});
   renderer.setClearColor(0x0b0b0d,1);
@@ -19,7 +62,8 @@ function build() {
     endCentre:new THREE.Vector2(), size:0, endSize:0, time:0, dpr:1, open:0, dissolve:0, closing:0,
     number:0, mobile:0, artCentre:new THREE.Vector2(), artSize:0, fade:1,
     track:new THREE.Vector4(), axis:new THREE.Vector2(), deck:new THREE.Vector4(),
-    engine:0, floorMix:0, stars:0, starlight:0
+    engine:0, floorMix:0, stars:0, starlight:0, winsBounds:new THREE.Vector2(),
+    launch:new THREE.Vector3(), arrival:1, markOpacity:1
   })) uniforms[k]={value:v};
   const set = (key,x) => uniforms[key].value = x;
 
@@ -27,7 +71,9 @@ function build() {
   const projection = `
     uniform vec2 screenSize, tilt, centre, endCentre;
     uniform float size, endSize, time, dpr, open, dissolve, closing, number, mobile;
-    uniform vec2 artCentre, axis;
+    uniform vec2 artCentre, axis, winsBounds;
+    uniform vec3 launch;
+    uniform float arrival, markOpacity;
     uniform vec4 track, deck;
     uniform float artSize, fade, engine, floorMix, stars, starlight;
     vec2 clip(vec2 pixel) { return (pixel/screenSize-.5)*vec2(2.,-2.); }
@@ -67,18 +113,12 @@ function build() {
           if(closing>0.) {
             float m=smoothstep(seed*.22,.74+seed*.26,closing);
             vec2 outwards=vec2(cos(f),sin(f));
-            vec2 mark=monogram.xy*(1.+.009*sin(time*.85));
-            float loose=pow(fract(seed*27.),12.);
-            mark+=outwards*(.0017*sin(time+f)+loose*(.055+.024*sin(time*.71+f)));
+            vec2 mark=monogram.xy;
             pos=endCentre+endSize*(mark+(1.-m)*outwards*(seed+.28));
-            float sheen=1.+.36*cos(9.*mark.x+6.*mark.y-time*.6)-.74*mark.y;
-            strength=monogram.z*m*(.55+seed*.82)*pulse*sheen*(1.-loose*.72);
-            radius=(1.2+seed*1.25)*clamp(endSize/450.,.87,1.42);
+            float sheen=.96+.34*cos(9.*mark.x+6.*mark.y-time*.6)-.78*mark.y;
+            strength=monogram.z*m*(.65+seed*.72)*(.86+.14*pulse)*sheen*markOpacity;
+            radius=(1.28+seed*.94)*clamp(endSize/465.,.9,1.65);
             glow=0.;
-            if(mobile<.5 && seed>.9975){
-              radius=34.+16.*sin(time+f);
-              glow=1.;
-            }
           } else {
             if(kind>1.5) p.z=(fract(.5+p.z+time*sign(p.x+p.y+.01)*.23)-.5)*2.;
             pos=iso(p);
@@ -89,6 +129,16 @@ function build() {
             }
             strength*=pulse*mix(1.,1.55,mobile);
             radius*=clamp(size/560.,.77,1.6);
+            if(arrival<1.) {
+              // The stack particles' unused sky slots carry the intro canvas samples.
+              float t=smoothstep(seed*.24,.76+seed*.24,arrival);
+              vec2 start=launch.xy+launch.z*sky.xy;
+              vec2 arc=vec2(cos(f),sin(f))*(.035+.12*seed)*size;
+              pos=mix(start,pos,t)+arc*sin(t*3.14159);
+              float reveal=smoothstep(.28,1.,t);
+              strength=mix(sky.z*(.76+.52*seed),strength,reveal);
+              radius=mix(1.66+seed*.8,radius,reveal);
+            }
             if(dissolve>0.) {
               float m=smoothstep(seed*.19,.81+seed*.19,dissolve);
               float n=smoothstep(seed*.18,.82+seed*.18,number);
@@ -97,11 +147,11 @@ function build() {
               vec2 target=artCentre+artSize*(ink.xy+scatter*sin(n*3.14159)*.32);
               float flight=sin(m*3.14159);
               pos=mix(pos,target,m)+scatter*size*flight;
-              float light=(.92-.24*ink.x-.68*ink.y)*(.65+.6*seed);
+              float light=(.97-.32*ink.x-.65*ink.y)*(.64+.66*seed);
               strength=mix(strength,ink.z*light*(.89+.11*pulse),m)*fade;
               float transit=mix(.28,.09,smoothstep(.55,.72,dissolve));
               strength*=mix(1.,transit,smoothstep(.04,.56,flight));
-              strength*=1.-glow*smoothstep(0.,.22,m);
+              glow*=smoothstep(3.,9.,radius*(1.-m));
               radius=mix(radius,(1.45+seed*.95)*clamp(artSize/500.,.9,1.6),m);
               if(mobile<.5 && seed>.9988 && ink.z>0.){
                 radius=mix(radius,23.+8.*sin(f+time),m);
@@ -144,7 +194,9 @@ function build() {
             vec2 star=sky.xy*screenSize;
             star+=vec2(sin(time*.13+sky.y*13.),cos(time*.11+sky.x*11.))*18.;
             pos=mix(pos,star,stars);
-            power=mix(power,sky.z*starlight,stars);
+            // Leave the entire wins section to the connections anchored to its wall.
+            float clearOfWins=max(winsBounds.x-pos.y,pos.y-winsBounds.y);
+            power=mix(power,sky.z*starlight,stars)*smoothstep(0.,48.,clearOfWins);
             radius=mix(radius,sky.z>1.?2.9:1.25,stars);
           }
           strength*=power;
@@ -152,6 +204,7 @@ function build() {
           pos=p.xy*screenSize+vec2(sin(time*.13+f),cos(time*.15+f))*12.;
           strength*=pulse*(.23+.77*smoothstep(.22,.67,p.x))*(1.-dissolve*.56);
         }
+        if(kind>2.5) strength*=smoothstep(.07,.94,arrival);
         if(strength<.004) pos=vec2(-200.);
         gl_Position=vec4(clip(pos),0.,1.);
         gl_PointSize=max(1.,radius*dpr);
@@ -177,7 +230,7 @@ function build() {
       varying float energy;
       void main(){
         gl_Position=vec4(clip(iso(position)),0.,1.);
-        energy=light*visibility(iso(position),position.z)*(1.-smoothstep(0.,.65,dissolve));
+        energy=smoothstep(.52,1.,arrival)*light*visibility(iso(position),position.z)*(1.-smoothstep(0.,.65,dissolve));
       }
     `,
     fragmentShader:`
@@ -205,7 +258,7 @@ function build() {
         float rim=pow(max(q.x,q.y)*2.,10.);
         float glint=pow(1.-min(1.,length(q-.5)*3.),4.);
         float occlusion=visibility(iso(vec3(uvPlane,layer)),layer);
-        float power=(.083+rim*.15+glint*.31)*occlusion;
+        float power=smoothstep(.42,1.,arrival)*(.083+rim*.15+glint*.31)*occlusion;
         gl_FragColor=vec4(vec3(1.,.59,.18)*power*(1.-smoothstep(0.,.6,dissolve)),1.);
       }
     `
@@ -366,12 +419,30 @@ function build() {
     if(!art.offsetHeight)art.style.minHeight='min(43vw, 24svh)';
     wake();
   }
-  function automatic(){
-    autoAt=performance.now()+1150;
+  const intro=$('.intro');
+  let launchAt=-Infinity;
+  function automatic(event) {
+    const now=performance.now();
+    if(event?.detail && !reduced.matches && scrollY===0) {
+      const {points:source,size,cx,cy}=event.detail;
+      uniforms.launch.value.set(cx,cy,size);
+      const sky=points.geometry.attributes.sky;
+      // Every original dot flies. Additional stack particles emerge along the same paths.
+      let n=0;
+      while(source[n+2])n+=3;
+      if(n){
+        for(let i=0;i<stackCount*3;i+=3){
+          sky.array[i]=source[i%n];
+          sky.array[i+1]=source[i%n+1];
+          sky.array[i+2]=i<n?source[i+2]:0;
+        }
+        sky.needsUpdate=true;
+        launchAt=now;
+      }
+    }
+    autoAt=now+1150;
     wake();
   }
-  if($('.intro').hidden || $('.intro').classList.contains('leaving'))automatic();
-  else document.addEventListener('introend',automatic,{once:true});
 
   function openLayers(amount) {
     const expanded=amount>.5;
@@ -421,14 +492,14 @@ function build() {
     const leave=still?Number(hero.bottom<=0):clamp(1-start/height);
     const fade=1-smooth((height-offices.getBoundingClientRect().top)/height);
     const closing=clamp(1-contact.getBoundingClientRect().top/height);
-    const idle=now>activeUntil && fade===0 && closing===0;
-    if(!still && idle && now-previous<1000/30-1){request();return;}
+    const arrival=still ? 1 : clamp((now-launchAt)/600);
+    set('arrival',arrival);
     const dt=Math.min(80,Math.max(0,now-previous));
     previous=now;
     if(!still){
       elapsed+=dt*.001;
       // Idle frames and background tabs must not bias the DPR governor.
-      if(!idle && dt>0){
+      if(dt>0 && dt<80){
         cost+=dt;
         if(++samples===120){
           if(cost>2620&&ratio>1){ratio=Math.max(1,ratio*.8);resolution();}
@@ -440,7 +511,9 @@ function build() {
     const route=process.getBoundingClientRect(), deck=carousel.getBoundingClientRect();
     const engine=smooth((height-approach.getBoundingClientRect().top)/height);
     const floorMix=smooth((height-gallery.getBoundingClientRect().top)/height);
-    const stars=smooth((height-wins.getBoundingClientRect().top)/height);
+    const section=wins.getBoundingClientRect();
+    uniforms.winsBounds.value.set(section.top,section.bottom);
+    const stars=smooth((height-section.top)/height);
     const starlight=1-.78*smooth((height-platforms.getBoundingClientRect().top)/height);
     if(width<=580){
       uniforms.track.value.set(route.left,route.top,0,route.height);
@@ -456,7 +529,8 @@ function build() {
     set('starlight',starlight*(1-.8*closing));
 
     expansion=still||!manual?desired:THREE.MathUtils.lerp(expansion,desired,1-Math.exp(-dt/110));
-    if(still ? target.top<height && target.bottom>0 : leave>0 && fade>0){
+    const showingNumber=still ? target.top<height && target.bottom>0 : leave>0 && fade>0;
+    if(showingNumber){
       const active=metrics.findIndex(row=>row.classList.contains('lit'));
       changeNumber(active>=0 && active<values.length?active:0,dt);
     }
@@ -468,6 +542,8 @@ function build() {
     set('size',hero.width);
     set('artSize',Math.min(target.width,target.height*2.47));
     set('endSize',Math.min(end.width,end.height*1.9));
+    if(closing>0 || still)set('markOpacity',Number(getComputedStyle(monogram).opacity));
+    breathe(!still && closing===1,end);
     set('time',still?0:elapsed);
     set('open',expansion);
     if(leave<1)openLayers(expansion*(1-smooth(leave*2)));
@@ -482,7 +558,22 @@ function build() {
     const skip=fade===0 && closing===0?stackCount:0;
     points.geometry.setDrawRange(skip,points.geometry.attributes.position.count-skip);
     renderer.render(scene,camera);
-    request();
+    const opening=leave<1 && (!manual && now<autoAt+770 || Math.abs(expansion-desired)>.001);
+    if(!intro.hidden)return;
+    if(now<activeUntil || opening || arrival<1 || (showingNumber && transition<1))request();
+  }
+
+  // Keep the settled contact poster breathing on the compositor while WebGL sleeps.
+  let breath;
+  function breathe(active,end){
+    if(!active){
+      breath?.cancel();
+      breath=null;
+      return;
+    }
+    canvas.style.transformOrigin=(end.left+end.width/2)+'px '+(end.top+end.height/2)+'px';
+    if(!breath)breath=canvas.animate([{scale:'.98',easing:'ease-in-out'},{scale:'1.02',easing:'ease-in-out'},{scale:'.98'}],
+      {duration:6000,iterations:Infinity,delay:-1500,easing:'linear'});
   }
 
   // Draw each visible poster in its own slot. Two can share the viewport
@@ -519,22 +610,36 @@ function build() {
     if(!frame&&!document.hidden)frame=requestAnimationFrame(draw);
   }
   function wake(){
-    activeUntil=performance.now()+160;
+    const now=performance.now();
+    if(!frame)previous=now;
+    activeUntil=now+1500;
     request();
   }
   document.addEventListener('visibilitychange',()=>{
     cancelAnimationFrame(frame);
     frame=0; previous=performance.now();
-    wake();
+    if(document.hidden)breath?.pause();
+    else {breath?.play();wake();}
   });
   addEventListener('resize',resize);
   addEventListener('scroll',wake,{passive:true});
+  addEventListener('pointerdown',()=>{if(!reduced.matches)wake();},{passive:true});
   addEventListener('pointermove',e=>{
+    if(!reduced.matches)wake();
     if(!small.matches&&!reduced.matches)pointer.set(e.clientX/width*2-1,e.clientY/height*2-1);
   });
   small.addEventListener('change',()=>{assemble();resize();});
   reduced.addEventListener('change',resize);
   assemble();resize();
-  new ResizeObserver(wake).observe(document.querySelector('main'));
+  if(intro.hidden)automatic();
+  else {
+    document.addEventListener('introend',automatic,{once:true});
+    intro.dataset.ready='true';
+    document.dispatchEvent(new Event('worldready'));
+  }
+  const layout=new ResizeObserver(wake);
+  for(const box of [$('main'),model,art,monogram,carousel])layout.observe(box);
+  const highlight=new MutationObserver(wake);
+  for(const row of metrics)highlight.observe(row,{attributes:true,attributeFilter:['class']});
   document.fonts.ready.then(()=>{prepareNumbers();wake();});
 }
