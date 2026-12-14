@@ -87,14 +87,15 @@
       if(k!==i||metric.dataset.played)return;
       metric.dataset.played=1;
       const span=metric.querySelector('span');
-      span.setAttribute('aria-label',span.textContent);
+      const value=span.textContent;
+      span.setAttribute('aria-label',value);
       span.replaceChildren(...[...span.textContent].map(n=>{
         const reel=document.createElement('i');
         reel.setAttribute('aria-hidden','true');
         reel.textContent=Array.from({length:11},(_,j)=>(+n+j)%10).join('\n');
         return reel;
       }));
-      gsap.from(span.children,{yPercent:-90.91,duration:.92,stagger:.09,ease:'expo.out'});
+      gsap.from(span.children,{yPercent:-90.91,duration:.92,stagger:.09,ease:'expo.out',onComplete:()=>{span.textContent=value;}});
     });
   }
   if(capable){
@@ -102,11 +103,16 @@
     gsap.matchMedia().add(pins.media,()=>{
       const pin=(trigger,update)=>ScrollTrigger.create({trigger,start:'top top',end:'bottom bottom',onUpdate:t=>update(t.progress),onRefresh:t=>update(t.progress)});
       pin('#home',p=>$('.labels').style.setProperty('--show',clamp((p-.16)*1.7)));
-      pin('#impact',p=>{
-        if(p>0 || $('#impact').getBoundingClientRect().top < innerHeight*.28)
-          activate(Math.min(4,Math.floor(p*5)));
+      // Use the same bounds as the particle numeral, even on a direct scroll jump.
+      const impact=$('#impact');
+      const syncMetric=()=>{
+        const distance=impact.offsetHeight-impact.firstElementChild.offsetHeight;
+        const progress=clamp(-impact.getBoundingClientRect().top/distance);
+        activate(Math.min(metrics.length-1,Math.floor(progress*metrics.length)));
+      };
+      ScrollTrigger.create({trigger:impact,start:'top 27%',end:'bottom bottom',
+        onUpdate:syncMetric,onRefresh:t=>{if(t.progress>0)syncMetric();}
       });
-      ScrollTrigger.create({trigger:'#impact',start:'top 27%',onEnter:()=>activate(0)});
       pin('#approach',p=>{
         const distance=process.scrollWidth-process.clientWidth;
         const offset=distance*clamp(p*1.15-.08);
@@ -115,11 +121,25 @@
         stages.forEach((stage,i)=>stage.classList.toggle('passed',i/8<=p+.12));
       });
       return ()=>{
+        for(const metric of metrics){
+          const span=metric.querySelector('span');
+          if(span.hasAttribute('aria-label'))span.textContent=span.getAttribute('aria-label');
+          metric.classList.remove('lit');
+        }
+        current=-1;
         process.removeAttribute('style');
         $('.labels').removeAttribute('style');
       };
     });
     gsap.matchMedia().add('(prefers-reduced-motion:no-preference)',()=>{
+      const spine=$('.factory');
+      ScrollTrigger.create({trigger:spine,start:'center 80%',end:'center 22%',
+        onUpdate:t=>spine.style.setProperty('--travel',t.progress*100+'%')
+      });
+      const badges=$('.issuers');
+      ScrollTrigger.create({trigger:badges,start:'top bottom',end:'bottom top',
+        onUpdate:t=>badges.style.setProperty('--angle',150+180*t.progress+'deg')
+      });
       all('section:not(#home) h2').forEach(el=>gsap.from(el,{
         y:36,opacity:0,duration:.8,ease:'expo.out',scrollTrigger:{trigger:el,start:'top 96%',once:true}
       }));
@@ -127,27 +147,52 @@
     document.fonts.ready.then(()=>ScrollTrigger.refresh());
   }
 
-  $('.products').onclick=e=>{
-    const item=e.target.closest('button');
+  const detail=$('#product');
+  $('#innovation').addEventListener('click',e=>{
+    const item=e.target.closest('[data-description]');
     if(!item)return;
-    $('.products [aria-pressed=true]').setAttribute('aria-pressed','false');
-    item.setAttribute('aria-pressed','true');
-    const detail=$('.detail');
-    detail.textContent=item.dataset.description;
-    if(innerWidth<=900){
-      const products=all('.products button');
-      const columns=innerWidth<=580?2:3;
-      const end=Math.ceil((products.indexOf(item)+1)/columns)*columns;
-      products[Math.min(end,products.length)-1].after(detail);
+    detail.querySelector('.meta').textContent=item.closest('.products')?'Products':item.parentElement.querySelector('h3').textContent;
+    detail.querySelector('h3').textContent=item.querySelector('span').firstChild.data;
+    detail.querySelector('.detail').textContent=item.dataset.description;
+    detail.querySelector('svg.iso')?.remove();
+    const art=item.querySelector('svg');
+    if(art)detail.querySelector('h3').before(art.cloneNode(true));
+    lenis?.stop();
+    detail.showModal();
+  });
+  detail.querySelector('button').onclick=()=>detail.close();
+  detail.onclose=()=>lenis?.start();
+
+  const address=$('.email'), status=$('.address [role=status]');
+  let clearMessage;
+  $('.copy').onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(address.textContent);
+      status.textContent='Email copied';
+    }catch{
+      const range=document.createRange();
+      range.selectNodeContents(address);
+      const selection=getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent='Email selected · Copy to clipboard';
     }
+    clearTimeout(clearMessage);
+    clearMessage=setTimeout(()=>status.textContent='',3000);
   };
-  matchMedia('(max-width:900px)').addEventListener('change',()=>$('.products').after($('.detail')));
-  const logos=$('.wall div');
-  const copy=logos.cloneNode(true);copy.setAttribute('aria-hidden','true');logos.after(copy);
+  for(const path of all('.tiles path'))path.style.setProperty('--length',path.getTotalLength());
+  for(const row of all('.ribbon')){
+    const copy=row.firstElementChild.cloneNode(true);
+    copy.setAttribute('aria-hidden','true');
+    row.append(copy);
+  }
   if(matchMedia('(pointer:fine)').matches){
     const cursor=$('#cursor');
     document.addEventListener('pointermove',event=>{
-      if(reduce.matches || event.pointerType!=='mouse')return;
+      if(reduce.matches || event.pointerType!=='mouse'){
+        document.body.classList.remove('custom');
+        return;
+      }
       cursor.style.transform='translate('+event.clientX+'px,'+event.clientY+'px)';
       cursor.classList.toggle('hot',!!event.target.closest('button,a,.wall img'));
       document.body.classList.toggle('custom',!event.target.closest('input,dialog'));
@@ -171,11 +216,12 @@
     script.async=false;
     document.head.append(script);
   }
-  async function loadLogos(){
-    for(const [i,logo] of Array.from(logos.children).entries()){
-      const other=copy.children[i];
+  // Load one mark per ribbon at a time so thumbnails can load alongside them.
+  async function loadRibbon(row){
+    const [original,copy]=row.children;
+    for(const [i,logo] of Array.from(original.children).entries()){
       logo.loading='eager';
-      logo.src=other.src=logo.dataset.src;
+      logo.src=copy.children[i].src=logo.dataset.src;
       await logo.decode().catch(()=>{});
     }
   }
@@ -183,12 +229,12 @@
     for(const {target,isIntersecting} of entries)if(isIntersecting){
       lazy.unobserve(target);
       if(target.id==='offices')import('./map.js?v=1');
-      else if(target.id==='wins')loadLogos();
+      else if(target.id==='wins')all('.ribbon').forEach(loadRibbon);
       else if(target.id==='twin'){
         loadScript('js/config.js?v=3');
-        loadScript('js/chat.js?v=10');
+        loadScript('js/chat.js?v=11');
       }
-      else import('./gallery.js?v=1').then(m=>m.init(()=>lenis));
+      else import('./gallery.js?v=2').then(m=>m.init(()=>lenis));
     }
   },{rootMargin:'120% 0px'});
   for(const el of all('#offices,#architecture,#wins,#twin'))lazy.observe(el);

@@ -46,7 +46,6 @@ If someone asks about hiring or a project, invite them to email me at mhamadhaze
   const log = widget.querySelector('.chat-log');
   const form = widget.querySelector('.chat-form');
   const input = widget.querySelector('.chat-input');
-  const suggestWrap = widget.querySelector('.chat-suggest');
 
   const history = [];
   let busy = false;
@@ -69,13 +68,41 @@ If someone asks about hiring or a project, invite them to email me at mhamadhaze
     return b;
   }
 
-  const offline = 'My AI twin is offline here. You can still explore the portfolio or email me at mhamadhazeem2001@gmail.com.';
+  const followUp = 'Try a suggested question below, or email me at mhamadhazeem2001@gmail.com for more detail.';
   const saved = new Map([
-    ['How do you win bids?', 'I trace each requirement from discovery through architecture, effort and licensing to the final price. I use AI for the first drafts and bring people in for bid, architecture, pricing and final reviews.'],
-    ['What AI agents have you built?', 'My team and I have built agents for recruitment, onboarding, finance, compliance and tenders. Our Contact Center Agent supports Saudi and Gulf Arabic across voice, WhatsApp and web chat.'],
+    ['How do you win bids?', 'I trace each requirement from discovery to pricing. AI drafts the bid. People review the design, price and proposal.'],
+    ['What have you won?', 'I contributed to 660+ won opportunities worth 430M+ SAR for 190+ customers. They include managed services for National Bank of Bahrain and the Automation Factory for PIF.'],
+    ['Which platforms?', 'I work with Dynamics 365, Power Platform, Microsoft 365 Copilot, Copilot Studio, Azure OpenAI, Microsoft Fabric, Liferay DXP and IBM webMethods.'],
+    ['Which AI agents?', 'My team and I have built agents for recruitment, onboarding, finance, compliance and tenders. Our Contact Center Agent supports Saudi and Gulf Arabic across voice, WhatsApp and web chat.'],
     ['How can we work together?', 'Email me at mhamadhazeem2001@gmail.com with the opportunity, your deadline and the challenge you’re trying to solve.']
   ]);
-  bubble('ai', keyMissing() ? 'Live chat is offline here. Choose a suggested question for a saved answer, or email me at mhamadhazeem2001@gmail.com.' : 'Hi, I’m Mohamad’s AI twin. Ask me about my work, my approach to a bid or how we could work together.');
+  bubble('ai', 'Hi, I’m Mohamad’s AI twin.');
+  const [question, answer] = saved.entries().next().value;
+  bubble('user', question);
+  const preview = bubble('ai', answer);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let frame;
+  function finishPreview() {
+    reveal.disconnect();
+    cancelAnimationFrame(frame);
+    preview.textContent = answer;
+    preview.removeAttribute('aria-busy');
+  }
+  const reveal = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    reveal.disconnect();
+    if (reduced.matches) return;
+    const start = performance.now();
+    preview.setAttribute('aria-busy', 'true');
+    function type(now) {
+      const length = Math.floor((now - start) / 8);
+      if (length >= answer.length || reduced.matches) return finishPreview();
+      preview.textContent = answer.slice(0, length);
+      frame = requestAnimationFrame(type);
+    }
+    type(start);
+  });
+  reveal.observe(log);
   fab.addEventListener('click', () => input.focus({preventScroll:true}));
   new IntersectionObserver(([entry]) => {
     fab.classList.toggle('away', entry.isIntersecting);
@@ -84,12 +111,12 @@ If someone asks about hiring or a project, invite them to email me at mhamadhaze
   async function send(text) {
     const msg = text.trim();
     if (!msg || busy) return;
-    if (suggestWrap && !keyMissing()) suggestWrap.remove();
+    finishPreview();
     bubble('user', msg);
     input.value = '';
 
     if (keyMissing()) {
-      bubble('ai', saved.get(msg) || offline);
+      bubble('ai', saved.get(msg) || followUp);
       return;
     }
 
@@ -116,12 +143,9 @@ If someone asks about hiring or a project, invite them to email me at mhamadhaze
       history.push({ role: 'model', parts: [{ text: reply }] });
       t.remove();
       bubble('ai', reply);
-    } catch (err) {
+    } catch {
       t.remove();
-      const friendly = /429/.test(err.message)
-        ? "I'm getting a lot of questions right now — give me a minute and try again."
-        : offline;
-      bubble('ai', friendly);
+      bubble('ai', saved.get(msg) || followUp);
       history.pop();
     } finally {
       busy = false;

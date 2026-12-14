@@ -1,33 +1,33 @@
 const slides=[
-  ['cover','Portfolio','Architecture, made visible','A tour of my approach to enterprise solution design.'],
-  ['pre-sales','Method','The pre-sales engine','How I trace each requirement from discovery to handover.'],
-  ['crm','Customer experience','Enterprise CRM','I connect customer channels to Dynamics 365 and back-office systems.'],
-  ['erp','Public sector','Dynamics 365 ERP','Finance and operations share one design.'],
-  ['agentic-ai','Intelligence','Agentic AI on Microsoft','How I connect agents, enterprise knowledge and human approvals.'],
-  ['document-intelligence','Knowledge','Document intelligence','Retrieval-augmented generation over Arabic archives.'],
-  ['government-portal','Digital experience','Government portal','A shared Liferay DXP experience for multiple entities.'],
-  ['contact-centre','Conversational AI','AI contact centre','How I bring Saudi and Gulf Arabic to voice and digital channels.'],
-  ['treasury','Integration','Multi-bank treasury','How I connect ERP workflows with banking services.'],
-  ['security','Governance','Security and compliance','I build controls into the architecture from the start.'],
-  ['product-factory','Method','The Product Factory','How I take an idea to Microsoft Marketplace.'],
-  ['estimate','Commercial model','Anatomy of an estimate','How I translate scope, effort and licensing into a price.'],
-  ['closing','Contact','Let’s build what’s next','Get in touch about an opportunity or a new product.']
+  ['cover','Portfolio','A three-layer solution stack','Follow the connections between channels, AI agents and enterprise data.'],
+  ['pre-sales','Method','The pre-sales engine','See where people review the bid, solution design, price and final proposal.'],
+  ['crm','Customer experience','Enterprise CRM','Trace a customer request from a service channel to a shared Dynamics 365 record.'],
+  ['erp','Public sector','Dynamics 365 ERP','Follow a budget commitment through procurement, payment and reporting.'],
+  ['agentic-ai','Intelligence','Agentic AI on Microsoft','See where a proposed action waits for human approval before it runs.'],
+  ['document-intelligence','Knowledge','Document intelligence','Follow an answer about an Arabic archive back to its source document.'],
+  ['government-portal','Digital experience','Government portal','See how public sites share access to protected services on Liferay DXP.'],
+  ['contact-centre','Conversational AI','AI contact centre','Follow a call in Gulf Arabic through the handover to a human agent.'],
+  ['treasury','Integration','Multi-bank treasury','Trace a payment from the ERP to the bank and back to reconciliation.'],
+  ['security','Governance','Security and compliance','Read the review grid to see which layers each control touches.'],
+  ['product-factory','Method','The Product Factory','Follow a product from idea to Marketplace launch and lifecycle review.'],
+  ['estimate','Commercial model','Anatomy of an estimate','See how scope, effort and licensing shape a price and payment milestones.'],
+  ['closing','Contact','Planning a bid?','Send me the opportunity, the deadline and the challenge you want to solve.']
 ];
 const pad=n=>String(n).padStart(2,'0');
 const url=(i,suffix='')=>'assets/portfolio/'+pad(i+1)+'-'+slides[i][0]+suffix+'.webp?v=2';
 export function init(getLenis){
   const $=s=>document.querySelector(s);
-  const stage=$('.carousel'),info=$('.gallery-info'),viewer=$('dialog'),pan=$('.pan'),img=pan.querySelector('img');
+  const stage=$('.carousel'),info=$('.gallery-info'),viewer=$('.pan').closest('dialog'),pan=$('.pan'),img=pan.querySelector('img');
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const phone=matchMedia('(max-width:900px)');
   const count=slides.length;
   let index=0,scale=1,x=0,y=0;
   function zoom(to,dx=0,dy=0){
     const z=Math.min(6,Math.max(1,to));
-    const width=Math.min(pan.clientWidth,pan.clientHeight*16/9);
+    const width=Math.min(img.clientWidth,img.clientHeight*16/9);
     const constrain=(n,limit)=>Math.sign(n)*Math.min(Math.abs(n),Math.max(0,limit/2));
-    x=constrain((x-dx)*z/scale+dx,width*z-pan.clientWidth);
-    y=constrain((y-dy)*z/scale+dy,width*9/16*z-pan.clientHeight);
+    x=constrain((x-dx)*z/scale+dx,width*z-img.clientWidth);
+    y=constrain((y-dy)*z/scale+dy,width*9/16*z-img.clientHeight);
     scale=z;
     img.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
     pan.style.cursor=scale===1?'zoom-in':'grab';
@@ -69,8 +69,9 @@ export function init(getLenis){
         ? `translate(${d*2}%,${-level*6}%) scale(${1-level*.05}) rotate(${d*2}deg)`
         : `translateX(${d*87}%) translateZ(${-level*245}px) rotateY(${-d*34}deg) scale(${1-level*.08})`;
       if(level<=2&&!el.firstChild.hasAttribute('src')){
-        el.firstChild.src=url(i,'-thumb');
-        el.style.setProperty('--cover',`url("${el.firstChild.src}")`);
+        const thumb=el.firstChild;
+        thumb.onload=()=>el.style.setProperty('--cover',`url("${thumb.src}")`);
+        thumb.src=url(i,'-thumb');
       }
     });
     const [,kicker,title,caption]=slides[index];
@@ -87,12 +88,13 @@ export function init(getLenis){
   viewer.onclose=()=>{getLenis()?.start();cards[index].focus({preventScroll:true});};
   $('.plus').onclick=()=>zoom(scale*1.5);
   $('.minus').onclick=()=>zoom(scale/1.5);
-  pan.ondblclick=e=>zoom(scale===1?2.5:1,e.clientX-pan.clientWidth/2,e.clientY-pan.clientHeight/2);
+  const anchor=(cx,cy)=>[cx-img.offsetLeft-img.clientWidth/2,cy-img.offsetTop-img.clientHeight/2];
+  pan.ondblclick=e=>zoom(scale===1?2.5:1,...anchor(e.clientX,e.clientY));
   addEventListener('resize',()=>{if(viewer.open)zoom(scale);});
-  document.addEventListener('keydown',e=>{
+  stage.addEventListener('keydown',onKey);
+  viewer.addEventListener('keydown',onKey);
+  function onKey(e){
     if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,textarea'))return;
-    const box=stage.getBoundingClientRect();
-    if(!viewer.open && !(box.top>=0&&box.bottom<=innerHeight))return;
     if(viewer.open&&['+','=','-','0'].includes(e.key)){
       e.preventDefault();
       zoom(e.key==='0'?1:scale*(e.key==='-'?1/1.5:1.5));return;
@@ -106,7 +108,7 @@ export function init(getLenis){
       e.preventDefault();
       select(e.key==='Home'?0:e.key==='End'?count-1:index+(e.key==='ArrowLeft'?-1:1));
     }
-  });
+  }
   let wheel=0;
   stage.addEventListener('wheel',e=>{
     const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY);
@@ -120,39 +122,69 @@ export function init(getLenis){
   },{passive:false});
   pan.addEventListener('wheel',e=>{
     e.preventDefault();
-    zoom(scale*Math.exp(-e.deltaY*.002),e.clientX-pan.clientWidth/2,e.clientY-pan.clientHeight/2);
+    zoom(scale*Math.exp(-e.deltaY*.002),...anchor(e.clientX,e.clientY));
   },{passive:false});
   function release(){
     stage.style.translate='';
     stage.classList.remove('dragging');
   }
-  for(const area of [stage,pan]){
-    let start,last;
-    area.onpointerdown=e=>{
-      dragged=false;
-      start=last=[e.clientX,e.clientY];
-      e.target.setPointerCapture(e.pointerId);
-    };
-    area.onpointermove=e=>{
-      if(!start)return;
-      if(Math.abs(e.clientX-start[0])+Math.abs(e.clientY-start[1])>6)dragged=true;
-      if(area===stage && dragged && !reduced.matches){
-        stage.classList.add('dragging');
-        stage.style.translate=Math.max(-95,Math.min(95,(e.clientX-start[0])*.55))+'px';
-      }
-      if(area===pan&&scale>1){
-        x+=e.clientX-last[0];y+=e.clientY-last[1];zoom(scale);
-      }
-      last=[e.clientX,e.clientY];
-    };
-    area.onpointercancel=()=>{start=null;release();};
-    area.onpointerup=e=>{
-      if(!start)return;
-      const dx=e.clientX-start[0];
-      if((area===stage||scale===1)&&Math.abs(dx)>35&&Math.abs(dx)>Math.abs(e.clientY-start[1]))select(index-Math.sign(dx));
-      release();
-      start=null;
-      setTimeout(()=>dragged=false,50);
-    };
+  let start;
+  stage.onpointerdown=e=>{
+    if(!e.isPrimary)return;
+    dragged=false;
+    start=[e.clientX,e.clientY];
+    e.target.setPointerCapture(e.pointerId);
+  };
+  stage.onpointermove=e=>{
+    if(!start||!e.isPrimary)return;
+    const dx=e.clientX-start[0];
+    if(Math.abs(dx)+Math.abs(e.clientY-start[1])>6)dragged=true;
+    if(dragged&&!reduced.matches){
+      stage.classList.add('dragging');
+      stage.style.translate=Math.max(-95,Math.min(95,dx*.55))+'px';
+    }
+  };
+  stage.onpointercancel=()=>{start=null;release();};
+  stage.onpointerup=e=>{
+    if(!start||!e.isPrimary)return;
+    const dx=e.clientX-start[0];
+    if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(e.clientY-start[1]))select(index-Math.sign(dx));
+    release();
+    start=null;
+    setTimeout(()=>dragged=false,50);
+  };
+
+  // Keep the same point on the drawing under the moving pinch centre.
+  const pointers=new Map();
+  let swipe;
+  function gesture(){
+    const [a,b=a]=pointers.values();
+    return {cx:(a.clientX+b.clientX)/2, cy:(a.clientY+b.clientY)/2,
+      distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
   }
+  pan.onpointerdown=e=>{
+    if(pointers.size===2)return;
+    pan.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,e);
+    swipe=pointers.size===1&&scale===1?e:null;
+  };
+  pan.onpointermove=e=>{
+    if(!pointers.has(e.pointerId))return;
+    const prev=gesture();
+    pointers.set(e.pointerId,e);
+    const next=gesture();
+    x+=next.cx-prev.cx;
+    y+=next.cy-prev.cy;
+    const ratio=prev.distance?next.distance/prev.distance:1;
+    zoom(scale*ratio,...anchor(next.cx,next.cy));
+  };
+  pan.onpointercancel=pan.onlostpointercapture=e=>{
+    if(pointers.delete(e.pointerId))swipe=null;
+  };
+  pan.onpointerup=e=>{
+    if(!pointers.delete(e.pointerId)||!swipe)return;
+    const dx=e.clientX-swipe.clientX;
+    if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(e.clientY-swipe.clientY))select(index-Math.sign(dx));
+    swipe=null;
+  };
 }
