@@ -48,7 +48,7 @@ Copy only the icons you use into `portfolio/architecture/icons/` (SVG preferred)
 1. **Cover.** "Architecture, *made visible*." Subtitle: "Solution Architecture Portfolio · Pre-Sales & Solution
    Architecture · Innovation & Adoption". Name "Mohamad Hazeem", role line "Innovation & Adoption Manager ·
    Pre-Sales & Solution Architecture Lead · Riyadh". Stat strip of 4 tiles: `660+` won opportunities contributed ·
-   `190+` customers · `150M+ SAR` new annual recurring revenue influenced · `14` certifications. Gold particle backdrop.
+   `190+` customers · `430M+ SAR` won deal value · `14` certifications. Gold particle backdrop.
 2. **How I win: the pre-sales engine.** Horizontal pipeline of 8 stages: RFP & discovery → Qualification & win themes
    → Solution architecture → Effort, licensing & commercial model → Technical proposal → Financial proposal →
    Demo / proof of concept & orals → Award & handover. Under it an "AI copilots" band spanning the stages (RFP
