@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920"><title>06 Document Intelligence · Mohamad Hazeem</title><link rel="stylesheet" href="theme.css"></head>
+<body>
+<section class="slide s6">
+<header>
+<div class="kicker">Reference architecture · 06</div>
+<div class="chip">Reference architecture · illustrative</div><h1 style="font-size:64px">Document intelligence and RAG <em>over Arabic archives</em></h1>
+<div class="sub">Search filters passages by user permissions. Readers can check each answer against the original scan.</div></header>
+<main>
+<svg class="net" viewBox="0 0 1760 728" aria-hidden="true">
+<defs><marker id="end6" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L9 5L0 10Z" fill="#ffcf79"/></marker>
+<linearGradient id="gold6" x2="0.8" y2="1"><stop stop-color="#8a5818"/><stop offset=".48" stop-color="#ffcd74"/><stop offset="1" stop-color="#966728"/></linearGradient></defs>
+<path d="M264 128V182" class="wire" marker-end="url(#end6)"/>
+<path d="M264 312V366" class="wire" marker-end="url(#end6)"/>
+<path d="M264 496V550" class="wire" marker-end="url(#end6)"/>
+<path d="M528 624H576V96H622" class="wire" marker-end="url(#end6)"/>
+<path d="M928 496V550" class="wire" marker-end="url(#end6)"/>
+<circle cx="576" cy="316" r="4" fill="#ffda92"/><path d="M1304 176H1234" class="wire dash" marker-end="url(#end6)"/>
+<path d="M1532 680V712H264V682" class="wire dash" marker-end="url(#end6)"/>
+</svg>
+<div class="node card ingest" style="left:0px;top:0px;width:528px;height:128px"><span class="num">1</span><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M8 2H16L21 7V18H8Z M16 2V7H21 M4 6V22H17 M11 11H18 M11 14H16"/></svg><div><h2>Archive intake</h2><small>Scans &amp; legacy archives</small></div></div>
+<div class="node card ingest" style="left:0px;top:184px;width:528px;height:128px"><span class="num">2</span><img src="../icons/ocr.svg" alt=""><div><h2>Azure Document Intelligence</h2><small>Arabic &amp; English OCR · layout</small></div></div>
+<div class="node card ingest" style="left:0px;top:368px;width:528px;height:128px"><span class="num">3</span><img src="../icons/openai.svg" alt=""><div><h2>Chunk, enrich &amp; embed</h2><small>text-embedding-3-small</small></div></div>
+<div class="node card ingest" style="left:0px;top:552px;width:528px;height:128px"><span class="num">4</span><img src="../icons/search.svg" alt=""><div><h2>Azure AI Search</h2><small>Hybrid vector + keyword search</small></div></div>
+<div class="node card column focal chat" style="left:624px;top:0px;width:608px;height:496px"><div class="row"><span class="num">5</span><img src="../icons/openai.svg" alt=""><h2>Azure OpenAI · chat app</h2></div><div class="bubble"><div lang="ar" dir="rtl">متى يبدأ التسجيل؟</div><small>When does registration open?</small></div><div class="reply">Registration opens in May.<small>Source · Registration guide, p. 4</small></div></div>
+<div class="node card insights" style="left:624px;top:552px;width:608px;height:128px"><span class="num">6</span><div><div class="row spread"><div class="row"><img src="../icons/fabric.svg" alt=""><span>Fabric Lakehouse</span></div><div class="row"><img src="../icons/power-bi.svg" alt=""><span>Power BI</span></div></div><small>Usage &amp; quality metrics</small></div></div>
+<div class="node card column eval" style="left:1304px;top:0px;width:456px;height:496px"><div class="cap">Evaluation loop</div><div class="row"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 12A9 9 0 0 1 19 6L21 9 M21 3V9H15 M21 12A9 9 0 0 1 5 18L3 15 M3 21V15H9"/></svg><div><h2>Golden questions</h2><small>Retest after reindexing</small></div></div><div class="row"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M22 12A10 10 0 1 1 12 2 M17 12A5 5 0 1 1 12 7 M12 12L21 3 M17 3H21V7"/></svg><div><h2>Groundedness score</h2><small>Compare the answer with the cited text</small></div></div></div>
+<div class="node card" style="left:1304px;top:552px;width:456px;height:128px"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 10H20V22H4Z M7 10V7A5 5 0 0 1 17 7V10 M12 15V17"/></svg><div><h2>Access trimming</h2><small>Per-user security filter</small></div></div>
+</main>
+<footer><span>Mohamad Hazeem · Pre-Sales &amp; Solution Architecture Portfolio</span><a href="https://mohamadhazeem.github.io">mohamadhazeem.github.io</a><b>06 / 13</b></footer>
+</section>
+</body></html>

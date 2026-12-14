@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920"><title>09 Treasury · Mohamad Hazeem</title><link rel="stylesheet" href="theme.css"></head>
+<body>
+<section class="slide s9">
+<header>
+<div class="kicker">Reference architecture · 09</div>
+<div class="chip">Reference architecture · illustrative</div><h1 style="font-size:64px">Integration &amp; <em>multi-bank treasury</em></h1>
+<div class="sub">One hub exchanges signed, encrypted files over host-to-host SFTP and routes API calls to four banks.</div></header>
+<main>
+<svg class="net" viewBox="0 0 1760 728" aria-hidden="true">
+<defs><marker id="end9" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L9 5L0 10Z" fill="#ffcf79"/></marker>
+<linearGradient id="gold9" x2="0.8" y2="1"><stop stop-color="#8a5818"/><stop offset=".48" stop-color="#ffcd74"/><stop offset="1" stop-color="#966728"/></linearGradient></defs>
+<path d="M336 112H414" class="wire hot" marker-end="url(#end9)"/>
+<path d="M416 256H338" class="wire hot" marker-end="url(#end9)"/>
+<path d="M1176 112H1246" class="wire hot" marker-end="url(#end9)"/>
+<path d="M1248 256H1178" class="wire hot" marker-end="url(#end9)"/>
+<path d="M796 360V534" class="wire" marker-end="url(#end9)"/>
+<path d="M488 632H558" class="wire" marker-end="url(#end9)"/>
+<path d="M1032 632H1102" class="wire" marker-end="url(#end9)"/>
+<circle cx="796" cy="496" r="4" fill="#ffda92"/></svg>
+<div class="node card column banks" style="left:0px;top:0px;width:336px;height:360px"><div class="cap">Treasury</div><div class="row"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6 M3 12C3 17 21 17 21 12"/></svg><div><h2>ERP</h2><small>Payment runs</small></div></div><div class="row"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M8 2H16L21 7V18H8Z M16 2V7H21 M4 6V22H17 M11 11H18 M11 14H16"/></svg><div><h2>Ledger</h2><small>Posted entries</small></div></div></div>
+<div class="node card focal column treasury" style="left:416px;top:0px;width:760px;height:360px"><h2 class="major">Integration hub</h2><div class="row spread"><div class="row"><img src="../icons/api.svg" alt=""><span>API Management</span></div><div class="row"><img src="../icons/logic.svg" alt=""><span>Logic Apps</span></div><div class="row"><img src="../icons/bus.svg" alt=""><span>Service Bus</span></div></div><div class="alt">Alternative · IBM webMethods</div><div class="row spread"><div class="row"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 3H9V9H3Z M15 15H21V21H15Z M9 6H18V12 M15 18H6V12"/></svg><span>SFTP endpoint</span></div><div class="row"><img src="../icons/vault.svg" alt=""><span>PGP signing key · Key Vault secret</span></div></div></div>
+<div class="node bank-frame" style="left:1248px;top:0px;width:512px;height:360px"></div>
+<div class="node card column bank" style="left:1264px;top:16px;width:232px;height:156px"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 8L12 2L22 8Z M5 11V18 M10 11V18 M14 11V18 M19 11V18 M2 21H22"/></svg><div><h2>Bank A</h2><small>H2H / API</small></div></div>
+<div class="node card column bank" style="left:1512px;top:16px;width:232px;height:156px"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 8L12 2L22 8Z M5 11V18 M10 11V18 M14 11V18 M19 11V18 M2 21H22"/></svg><div><h2>Bank B</h2><small>H2H / API</small></div></div>
+<div class="node card column bank" style="left:1264px;top:188px;width:232px;height:156px"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 8L12 2L22 8Z M5 11V18 M10 11V18 M14 11V18 M19 11V18 M2 21H22"/></svg><div><h2>Bank C</h2><small>H2H / API</small></div></div>
+<div class="node card column bank" style="left:1512px;top:188px;width:232px;height:156px"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 8L12 2L22 8Z M5 11V18 M10 11V18 M14 11V18 M19 11V18 M2 21H22"/></svg><div><h2>Bank D</h2><small>H2H / API</small></div></div>
+<div class="node row messages" style="left:0px;top:392px;width:752px;height:104px"><div class="cap">ISO 20022</div><span class="token">pain.001</span> Payments →<span class="token">pain.002</span> ← Status</div>
+<div class="node row messages" style="left:840px;top:392px;width:920px;height:104px"><span class="token">camt.053</span> ← Statements <span class="token">camt.054</span> ← Debit / credit notices</div>
+<div class="node card" style="left:0px;top:536px;width:488px;height:192px"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6 M3 12C3 17 21 17 21 12"/></svg><div><h2>ERP postings</h2><small>Ledger entries</small></div></div>
+<div class="node card focal" style="left:560px;top:536px;width:472px;height:192px"><svg class="glyph" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 12A9 9 0 0 1 19 6L21 9 M21 3V9H15 M21 12A9 9 0 0 1 5 18L3 15 M3 21V15H9"/></svg><div><h2>Reconciliation engine</h2><small>Match bank and ledger entries</small></div></div>
+<div class="node card column workbench" style="left:1104px;top:536px;width:656px;height:192px"><div class="row"><img src="../icons/powerapps.svg" alt=""><div><h2>Power Apps workbench</h2><small>Investigate unmatched entries</small></div></div><div class="row"><img src="../icons/monitor.svg" alt=""><div><h2>Azure Monitor</h2><small>Alerts &amp; exceptions</small></div></div></div>
+</main>
+<footer><span>Mohamad Hazeem · Pre-Sales &amp; Solution Architecture Portfolio</span><a href="https://mohamadhazeem.github.io">mohamadhazeem.github.io</a><b>09 / 13</b></footer>
+</section>
+</body></html>
