@@ -1,350 +1,354 @@
-/* ============================================================
-   Mohamad Hazeem — Portfolio
-   Persistent WebGL particle world (Three.js, ES module).
+import * as THREE from 'three';
 
-   One particle system, two scroll-choreographed states:
-     1. Dunes        — procedural waves (hero)
-     2. Vortex       — swirling golden galaxy (about → contact)
-   Plus: cursor repulsion field and click shockwaves, both applied
-   in screen space inside the vertex shader.
+const canvas = document.querySelector('#world');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const small = matchMedia('(max-width: 900px)');
+const $ = s => document.querySelector(s);
+const context = canvas.getContext('webgl2', {alpha:true, antialias:false, powerPreference:'high-performance'});
+if (context) build();
+else document.body.classList.add('poster');
 
-   If modules or WebGL are unavailable (e.g. file://), the site
-   simply runs without the background — everything else is app.js.
-   ============================================================ */
+function build() {
+  const renderer = new THREE.WebGLRenderer({canvas,context,alpha:true});
+  renderer.setClearColor(0x0b0b0d,1);
+  const scene = new THREE.Scene(), camera = new THREE.Camera();
+  const uniforms = {};
+  for (const [k,v] of Object.entries({
+    screenSize:new THREE.Vector2(), tilt:new THREE.Vector2(), centre:new THREE.Vector2(),
+    endCentre:new THREE.Vector2(), size:0, endSize:0, time:0, dpr:1, open:0, dissolve:0, closing:0,
+    number:0, mobile:0, phase:0
+  })) uniforms[k]={value:v};
+  const set = (key,x) => uniforms[key].value = x;
 
-const STATIC_MODE = new URLSearchParams(location.search).has('static');
-const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || STATIC_MODE;
-
-(async () => {
-  const canvas = document.getElementById('webgl');
-  if (!canvas) return;
-  let THREE;
-  try {
-    THREE = await import('three');
-  } catch {
-    canvas.remove();
-    return;
-  }
-
-  const isMobile = window.matchMedia('(max-width: 640px)').matches;
-
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' });
-  } catch {
-    canvas.remove();
-    return;
-  }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.75 : 2));
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 60);
-
-  /* ---------------- Particle grid + morph targets ---------------- */
-  const W = 30, D = 20;
-  const COLS = isMobile ? 100 : 170;
-  const ROWS = isMobile ? 66 : 110;
-  const count = COLS * ROWS;
-
-  const positions = new Float32Array(count * 3); // dune grid (XZ plane)
-  const scatter = new Float32Array(count * 3);   // vortex galaxy target
-  const rand = new Float32Array(count);          // per-particle random
-
-  let i3 = 0;
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      positions[i3] = (c / (COLS - 1) - 0.5) * W;
-      positions[i3 + 1] = 0;
-      positions[i3 + 2] = (r / (ROWS - 1) - 0.5) * D;
-      i3 += 3;
+  // Orthographic projection shared by the filament network and the point cloud.
+  const projection = `
+    uniform vec2 screenSize, tilt, centre, endCentre;
+    uniform float size, endSize, time, dpr, open, dissolve, closing, number, mobile, phase;
+    vec2 clip(vec2 pixel) { return (pixel/screenSize-.5)*vec2(2.,-2.); }
+    vec2 iso(vec3 p) {
+      vec2 pos = vec2((p.x-p.y)*.5,(p.x+p.y)*.238);
+      pos.x += (p.x+p.y)*tilt.x*.036 - p.z*tilt.x*.016;
+      pos.y += (p.x+p.y)*tilt.y*.032 + p.z*(.217+open*.116);
+      return centre + size*(pos*(1.-open*.14)+vec2(0.,sin(time*.65)*.007));
     }
-  }
-  for (let i = 0; i < count; i++) {
-    rand[i] = Math.random();
-    /* Galaxy disc: radius band + vertical falloff toward the rim */
-    const a = Math.random() * Math.PI * 2;
-    const rr = 2.2 + Math.pow(Math.random(), 0.65) * 5.2;
-    const y = (Math.random() - 0.5) * 2.4 * (1.15 - rr / 8);
-    scatter[i * 3] = Math.cos(a) * rr;
-    scatter[i * 3 + 1] = 1.1 + y;
-    scatter[i * 3 + 2] = Math.sin(a) * rr;
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('aScatter', new THREE.BufferAttribute(scatter, 3));
-  geometry.setAttribute('aRand', new THREE.BufferAttribute(rand, 1));
-
-  const uniforms = {
-    uTime: { value: 0 },
-    uSize: { value: isMobile ? 26.0 : 30.0 },
-    uColorA: { value: new THREE.Color('#3a372f') },
-    uColorB: { value: new THREE.Color('#d9a44a') },
-    uMorphScatter: { value: 0 },
-    uMouse: { value: new THREE.Vector2(-10, -10) },
-    uAspect: { value: 1 },
-    uBurst: { value: new THREE.Vector2(0, 0) },
-    uBurstAge: { value: 10 },
-    uGlobalAlpha: { value: 1 },
-  };
-
-  /* Particle colors follow the CSS theme variables */
-  function syncThemeColors() {
-    const cs = getComputedStyle(document.documentElement);
-    const a = cs.getPropertyValue('--particle-a').trim();
-    const b = cs.getPropertyValue('--particle-b').trim();
-    if (a) uniforms.uColorA.value.set(a);
-    if (b) uniforms.uColorB.value.set(b);
-    const light = document.documentElement.dataset.theme === 'light';
-    material.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
-    uniforms.uGlobalAlpha.value = light ? 0.78 : 1;
-    material.needsUpdate = true;
-  }
-
-  const material = new THREE.ShaderMaterial({
-    uniforms,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    vertexShader: /* glsl */ `
-      uniform float uTime;
-      uniform float uSize;
-      uniform float uMorphScatter;
-      uniform vec2 uMouse;
-      uniform float uAspect;
-      uniform vec2 uBurst;
-      uniform float uBurstAge;
-      attribute vec3 aScatter;
-      attribute float aRand;
-      varying float vElev;
-      varying float vDepth;
-      varying float vGold;
-
-      /* Simplex 2D noise — Ian McEwan / Ashima Arts (MIT) */
-      vec3 permute(vec3 x) { return mod(((x*34.0)+1.0)*x, 289.0); }
-      float snoise(vec2 v) {
-        const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
-        vec2 i = floor(v + dot(v, C.yy));
-        vec2 x0 = v - i + dot(i, C.xx);
-        vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-        vec4 x12 = x0.xyxy + C.xxzz;
-        x12.xy -= i1;
-        i = mod(i, 289.0);
-        vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
-        vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
-        m = m * m; m = m * m;
-        vec3 x = 2.0 * fract(p * C.www) - 1.0;
-        vec3 h = abs(x) - 0.5;
-        vec3 ox = floor(x + 0.5);
-        vec3 a0 = x - ox;
-        m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
-        vec3 g;
-        g.x = a0.x * x0.x + h.x * x0.y;
-        g.yz = a0.yz * x12.xz + h.yz * x12.yw;
-        return 130.0 * dot(m, g);
-      }
-
-      float easeMorph(float m, float r) {
-        float x = clamp(m * 1.6 - r * 0.6, 0.0, 1.0);
-        return x * x * (3.0 - 2.0 * x);
-      }
-
+    float visibility(vec2 pos,float layer){
+      vec2 local=(pos-centre)/size/(1.-open*.14);
+      local.y -= sin(time*.65)*.007;
+      float gap=.217+open*.116;
+      float upper=abs(local.x)*2.+abs(local.y+gap)*4.2;
+      float middle=abs(local.x)*2.+abs(local.y)*4.2;
+      float shade=mix(1.,.13+.87*smoothstep(.96,1.03,upper),smoothstep(-.94,-.74,layer));
+      shade*=mix(1.,.18+.82*smoothstep(.96,1.03,middle),smoothstep(.08,.24,layer));
+      return shade*smoothstep(-.84,-.51,local.x);
+    }
+  `;
+  const shared = {uniforms,blending:THREE.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false};
+  const pointMaterial = new THREE.ShaderMaterial({
+    ...shared,
+    vertexShader: projection+`
+      attribute vec4 info;
+      attribute vec2 glyph, monogram;
+      varying vec3 colour;
+      varying float glow;
       void main() {
-        /* --- state 1: dunes --- */
-        float t = uTime * 0.28;
-        vec3 dune = position;
-        float swell = snoise(dune.xz * 0.11 + vec2(t * 0.6, t * 0.25)) * 1.35;
-        float ripple = snoise(dune.xz * 0.42 + vec2(-t * 0.4, t * 0.8)) * 0.28;
-        dune.y = swell + ripple;
-
-        /* --- state 2: swirling vortex --- */
-        float ang = uTime * (0.06 + aRand * 0.08);
-        float ca = cos(ang), sa = sin(ang);
-        vec3 vx = aScatter;
-        vx = vec3(vx.x * ca - vx.z * sa, vx.y + sin(uTime * 0.7 + aRand * 6.283) * 0.14, vx.x * sa + vx.z * ca);
-
-        float m1 = easeMorph(uMorphScatter, aRand);
-        vec3 pos = mix(dune, vx, m1);
-
-        vElev = dune.y;
-        vGold = m1 * 0.4;
-
-        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-        vDepth = -mv.z;
-        vec4 clip = projectionMatrix * mv;
-
-        /* --- screen-space cursor repulsion --- */
-        vec2 ndc = clip.xy / max(clip.w, 0.0001);
-        vec2 d = (ndc - uMouse) * vec2(uAspect, 1.0);
-        float L = max(length(d), 0.0001);
-        float force = 0.16 * exp(-L * L * 9.0);
-        vec2 push = (d / L) * force;
-
-        /* --- click shockwave: expanding ring --- */
-        vec2 db = (ndc - uBurst) * vec2(uAspect, 1.0);
-        float Lb = max(length(db), 0.0001);
-        float ringR = uBurstAge * 2.2;
-        float ring = exp(-pow((Lb - ringR) / 0.22, 2.0)) * max(0.0, 1.0 - uBurstAge * 0.9) * 0.3;
-        push += (db / Lb) * ring;
-
-        clip.xy += push * vec2(1.0 / uAspect, 1.0) * clip.w;
-        gl_Position = clip;
-
-        float size = uSize * (1.0 + vElev * 0.35 * (1.0 - m1));
-        gl_PointSize = size / vDepth;
+        float seed=info.x, kind=info.y, radius=info.z, strength=info.w;
+        float f=seed*512.7;
+        vec3 p=position;
+        glow = step(9.,radius);
+        float pulse=.78+.22*sin(time*(.9+seed)+f);
+        vec2 pos;
+        if(kind<2.5) {
+          if(kind>1.5) {
+            p.z = (fract(.5+p.z+time*sign(p.x+p.y+.01)*.23)-.5)*2.;
+          }
+          pos=iso(p);
+          strength*=visibility(pos,p.z);
+          if(kind<.5) {
+            pos+=vec2(sin(f+time),cos(time*.9+f))*size*.0012;
+            strength*=.85+.15*cos((p.x+p.y)*13.-time);
+          }
+          strength*=pulse*mix(1.,1.55,mobile);
+          // Brush the plates away into successive typographic silhouettes.
+          vec2 goal=centre+glyph*size*.76;
+          float m=smoothstep(seed*.26,.72+seed*.28,dissolve);
+          vec2 disperse=vec2(sin(f),cos(f))*(.04+seed*.4)*size;
+          pos=mix(pos,goal,m)+disperse*(sin(m*3.14159)+number*.55);
+          strength=mix(strength,(1.-glow)*(.18+seed*.47)*pulse,m);
+          radius=mix(radius,1.35,m);
+          strength*=1.-smoothstep(.04,.75,phase);
+          radius*=clamp(size/560.,.77,1.6);
+        } else if(kind<3.5) {
+          // Low ribbons sweep across the intervening chapters.
+          float x=p.x, v=p.y;
+          float t=time*.23+phase*1.3;
+          float y=.864+.066*sin(x*8.+t+v*1.9)+.047*cos(x*11.-v*1.9-t*.5)
+            +v*.062+(x-.48)*v*.26+sin(x*4.+v*3.+t)*.043;
+          y-=.25*smoothstep(.8,1.15,x);
+          y+=.12*sin(phase*1.6+x*5.)*min(1.,phase);
+          pos=vec2(x,y+p.z)*screenSize;
+          strength*=pulse*(.53+.68*smoothstep(.24,.75,x))*(1.-.7*dissolve);
+        } else {
+          pos=p.xy*screenSize+vec2(sin(time*.13+f),cos(time*.15+f))*12.;
+          strength*=pulse*(.23+.77*smoothstep(.22,.67,p.x))*(1.-dissolve*.56);
+        }
+        if(closing>0. && kind<2.5) {
+          float m=smoothstep(.07+seed*.25,.67+seed*.29,closing);
+          pos=endCentre+(monogram+(1.-m)*vec2(cos(f),sin(f))*(seed+.3))*endSize;
+          strength=m*(.19+seed*.52)*pulse*(1.-glow);
+          radius=1.+seed*1.25;
+        }
+        gl_Position=vec4(clip(pos),0.,1.);
+        gl_PointSize=max(1.,radius*dpr);
+        colour=mix(vec3(1.,.48,.105),vec3(1.,.85,.52),seed)*strength;
       }
     `,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uColorA;
-      uniform vec3 uColorB;
-      uniform float uGlobalAlpha;
-      varying float vElev;
-      varying float vDepth;
-      varying float vGold;
-
+    fragmentShader:`
+      varying vec3 colour;
+      varying float glow;
       void main() {
-        vec2 uv = gl_PointCoord - 0.5;
-        float d = length(uv);
-        float disc = smoothstep(0.5, 0.18, d);
-        if (disc < 0.01) discard;
-
-        float crest = smoothstep(-0.9, 1.6, vElev);
-        vec3 color = mix(uColorA, uColorB, max(crest, vGold));
-        float fade = smoothstep(26.0, 6.0, vDepth);
-        float alpha = disc * fade * (0.28 + max(crest * 0.6, vGold * 0.42)) * uGlobalAlpha;
-        gl_FragColor = vec4(color, alpha);
+        vec2 q=gl_PointCoord*2.-1.;
+        float r=dot(q,q);
+        float core=1.-smoothstep(.05,1.,r);
+        float aura=exp(-r*6.)*.34+exp(-r*54.)*.6+exp(-r*440.);
+        gl_FragColor=vec4(colour*mix(core,aura,glow),1.);
+      }
+    `
+  });
+  const lineMaterial = new THREE.ShaderMaterial({
+    ...shared,
+    vertexShader:projection+`
+      attribute float light;
+      varying float energy;
+      void main(){
+        gl_Position=vec4(clip(iso(position)),0.,1.);
+        energy=light*visibility(iso(position),position.z)*(1.-smoothstep(0.,.65,dissolve));
       }
     `,
+    fragmentShader:`
+      varying float energy;
+      void main(){gl_FragColor=vec4(vec3(1.,.665,.26)*energy,1.);}
+    `
   });
+  // A thin amber substrate separates the three transparent planes.
+  const layers = new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({
+    ...shared, side:THREE.DoubleSide,forceSinglePass:true,
+    vertexShader:projection+`
+      varying vec2 uvPlane;
+      varying float layer;
+      void main(){
+        gl_Position=vec4(clip(iso(position)),0.,1.);
+        uvPlane=position.xy;
+        layer=position.z;
+      }
+    `,
+    fragmentShader:projection+`
+      varying vec2 uvPlane;
+      varying float layer;
+      void main(){
+        vec2 q=abs(uvPlane);
+        float rim=pow(max(q.x,q.y)*2.,10.);
+        float glint=pow(1.-min(1.,length(q-.5)*3.),4.);
+        float occlusion=visibility(iso(vec3(uvPlane,layer)),layer);
+        float power=(.083+rim*.15+glint*.31)*occlusion;
+        gl_FragColor=vec4(vec3(1.,.59,.18)*power*(1.-smoothstep(0.,.6,dissolve)),1.);
+      }
+    `
+  }));
+  const planes=[];
+  for(const z of [-1,0,1])planes.push(-.5,-.5,z,.5,-.5,z,.5,.5,z, -.5,-.5,z,.5,.5,z,-.5,.5,z);
+  layers.geometry.setAttribute('position',new THREE.Float32BufferAttribute(planes,3));
+  layers.frustumCulled=false;
+  const points = new THREE.Points(new THREE.BufferGeometry(),pointMaterial);
+  const wires = new THREE.LineSegments(new THREE.BufferGeometry(),lineMaterial);
+  points.frustumCulled=wires.frustumCulled=false;
+  scene.add(layers,wires,points);
 
-  const points = new THREE.Points(geometry, material);
-  points.position.y = -0.4;
-  const group = new THREE.Group();
-  group.add(points);
-  scene.add(group);
-
-  syncThemeColors();
-  window.addEventListener('themechange', () => {
-    syncThemeColors();
-    renderer.render(scene, camera);
-  });
-
-  /* ---------------- Scroll choreography ---------------- */
-  const smooth = (a, b, x) => {
-    const v = Math.min(1, Math.max(0, (x - a) / (b - a)));
-    return v * v * (3 - 2 * v);
-  };
-  const lerp3 = (out, a, b, m) => {
-    out[0] = a[0] + (b[0] - a[0]) * m;
-    out[1] = a[1] + (b[1] - a[1]) * m;
-    out[2] = a[2] + (b[2] - a[2]) * m;
-  };
-
-  const CAM = {
-    dune: { pos: [0, 2.35, 5.6], look: [0, 0.4, 0] },
-    vortex: { pos: [0, 3.4, 8.6], look: [0, 0.9, 0] },
-  };
-
-  let marks = { scatterA: 600, scatterB: 1800 };
-  function measure() {
-    const vh = window.innerHeight;
-    const about = document.getElementById('about');
-    const work = document.getElementById('work');
-    if (!about || !work) return;
-    marks = {
-      scatterA: about.offsetTop - vh * 0.45,
-      scatterB: work.offsetTop - vh * 0.35,
-    };
-  }
-  measure();
-  if ('ResizeObserver' in window) {
-    new ResizeObserver(() => { measure(); }).observe(document.body);
-  }
-
-  /* ---------------- Sizing ---------------- */
-  function resize() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    uniforms.uAspect.value = w / h;
-    camera.updateProjectionMatrix();
-    measure();
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  /* ---------------- Pointer: parallax + repulsion + shockwave ---------------- */
-  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
-  if (!prefersReduced) {
-    window.addEventListener('pointermove', (e) => {
-      mouse.tx = (e.clientX / window.innerWidth - 0.5) * 2;
-      mouse.ty = (e.clientY / window.innerHeight - 0.5) * 2;
-      uniforms.uMouse.value.set(mouse.tx, -mouse.ty);
-    }, { passive: true });
-    document.documentElement.addEventListener('pointerleave', () => {
-      uniforms.uMouse.value.set(-10, -10);
-    });
-    window.addEventListener('mh:burst', (e) => {
-      uniforms.uBurst.value.set(e.detail.x, e.detail.y);
-      uniforms.uBurstAge.value = 0;
-    });
-  }
-
-  /* ---------------- Render loop ---------------- */
-  let visible = true;
-  let rafId = null;
-  const clock = new THREE.Clock();
-  let sy = window.scrollY;
-  const camPos = [0, 2.35, 5.6], camLook = [0, 0.4, 0], tmpA = [0, 0, 0], tmpB = [0, 0, 0];
-
-  function frame() {
-    rafId = null;
-    if (!visible) return;
-    const dt = Math.min(clock.getDelta(), 0.05);
-    if (!prefersReduced) {
-      uniforms.uTime.value += dt;
-      if (uniforms.uBurstAge.value < 10) uniforms.uBurstAge.value += dt * 1.6;
+  // Sample a text mask only when a metric changes, never during a steady frame.
+  const ctx = document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+  ctx.canvas.width=600; ctx.canvas.height=300;
+  function mask(text){
+    ctx.clearRect(0,0,600,300);
+    ctx.textAlign='center';
+    ctx.font='600 274px "Clash Display", Arial';
+    ctx.fillText(text,300,244,580);
+    const pixels=ctx.getImageData(0,0,600,300).data;
+    const coords=[];
+    for(let i=0;i<pixels.length;i+=4) if(pixels[i+3]>120) coords.push(i/4);
+    const attr=new Float32Array(points.geometry.attributes.position.count*2);
+    for(let i=0;i<attr.length;i+=2){
+      const index=coords[Math.floor(Math.random()*coords.length)];
+      attr[i]=(index%600-300)/600;
+      attr[i+1]=(Math.floor(index/600)-150)/600;
     }
-
-    /* damped scroll progress → morph + camera */
-    sy += (window.scrollY - sy) * 0.075;
-    const m1 = smooth(marks.scatterA, marks.scatterB, sy);
-    uniforms.uMorphScatter.value = m1;
-
-    lerp3(camPos, CAM.dune.pos, CAM.vortex.pos, m1);
-    lerp3(camLook, CAM.dune.look, CAM.vortex.look, m1);
-
-    mouse.x += (mouse.tx - mouse.x) * 0.04;
-    mouse.y += (mouse.ty - mouse.y) * 0.04;
-    group.rotation.y = mouse.x * 0.07;
-    group.rotation.x = mouse.y * 0.04;
-
-    camera.position.set(camPos[0], camPos[1], camPos[2]);
-    camera.lookAt(camLook[0], camLook[1], camLook[2]);
-
-    renderer.render(scene, camera);
-    rafId = requestAnimationFrame(frame);
+    return new THREE.BufferAttribute(attr,2);
   }
-
-  function setRunning(run) {
-    visible = run;
-    if (run && rafId === null) {
-      clock.getDelta();
-      rafId = requestAnimationFrame(frame);
+  const values=[...document.querySelectorAll('.metric strong span')].map(el=>el.getAttribute("aria-label") || el.textContent);
+  let current=0;
+  function assemble(){
+    const phone=small.matches, scale=phone ? .19 : navigator.hardwareConcurrency <= 4 ? .8 : 1;
+    const coords=[],info=[],lines=[],opacity=[];
+    const rand=Math.random, centred=()=>rand()-.5;
+    function dot(x,y,z,type,r,a){
+      coords.push(x,y,z);
+      info.push(rand(),type,r,a);
     }
+    function line(a,b,power){
+      lines.push(...a,...b);
+      opacity.push(power,power);
+    }
+    function lamp(x,y,z,energy=1,type=1){
+      dot(x,y,z,type,phone?3:4.6,2.6*energy);
+      // Desktop bloom is local to the brightest emitters to avoid a full-screen blur pass.
+      if(!phone){
+        dot(x,y,z,type,42,1.7*energy);
+        dot(x,y,z,type,112,.26*energy);
+      }
+    }
+    for(let z=-1;z<=1;z++){
+      // Three dotted substrates, edge rails, fine etched grid and branching traces.
+      for(let i=0;i<8700*scale;i++){
+        const u=centred(),v=centred();
+        const bright=rand()**5;
+        dot(u,v,z+centred()*.034,0,1.37+bright*1.44,.28+bright*.89);
+      }
+      for(let i=0;i<2800*scale;i++){
+        const side=rand()<.5?-.5:.5, depth=rand()**3*.087;
+        const [x,y]=rand()<.5?[side,centred()]:[centred(),side];
+        dot(x+centred()*.006,y+centred()*.006,z+depth,0,1+rand()*.95,.32+rand()*.87);
+      }
+      for(let s=0;s<2;s++){
+        const v=(a,b,h=z)=>s?[b,a,h]:[a,b,h];
+        for(let i=-12;i<=12;i++){
+          line(v(-.5,i/24),v(.5,i/24),Math.abs(i)===12?1.3:.155);
+          if(Math.abs(i)===12) line(v(-.5,i/24,z+.073),v(.5,i/24,z+.073),.45);
+        }
+        for(let j=0;j<32;j++){
+          const x=centred(),y=centred(),ex=x+centred()*.42,ey=y+centred()*.17;
+          line(v(x,y),v(ex,y),.32);
+          line(v(ex,y),v(ex,ey),.28);
+          dot(...v(ex,ey),1,2.4,1.2);
+        }
+        for(const side of [-1,1]){
+          if(s===0 || side===-1)lamp(...v(.5,side),1.6);
+          for(let j=0;j<16;j++){
+            const x=centred(),y=side*.5,yy=y+side*(.05+rand()*.45);
+            const end=x+centred()*.45;
+            line(v(x,y),v(x,yy),.13);
+            line(v(x,yy),v(end,yy),.11);
+            if(rand()>.92) lamp(...v(end,yy),.45);
+            else dot(...v(end,yy),1,2.7,.76);
+          }
+        }
+      }
+      lamp(-.5,-.5,z,1.6);
+      for(const r of [.12,.245,.375]){
+        const box=[[-r,-r,z],[r,-r,z],[r,r,z],[-r,r,z]];
+        box.forEach((a,i)=>{line(a,box[(i+1)%4],.72);if(r===.245) lamp(...a);});
+      }
+      lamp(0,0,z,1.75);
+    }
+    for(let i=0;i<66;i++){
+      const x=i<4?(i%2?-.5:.5):centred(),y=i<4?(i<2?-.5:.5):centred();
+      line([x,y,-1],[x,y,1],i<4?.86:.2);
+      const p=centred();
+      if(i<18) lamp(x,y,p,.9,2);
+      for(let j=0;j<12*scale;j++)dot(x,y,p+j*.004,2,1.8,1-j/12);
+    }
+    for(let i=0;i<16600*scale;i++)
+      dot(rand()*1.06-.03,centred(),centred()*rand()**3*.19,3,1+rand()**4*1.25,.23+rand()*.59);
+    for(let i=0;i<4700*scale;i++)
+      dot(rand(),rand(),0,4,rand()>.991&&!phone?14:1+rand()**4*2.2,.1+rand()**3*1.1);
+    for(const obj of [points,wires]){
+      obj.geometry.dispose();
+      obj.geometry=new THREE.BufferGeometry();
+    }
+    points.geometry.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+    points.geometry.setAttribute('info',new THREE.Float32BufferAttribute(info,4));
+    points.geometry.setAttribute('glyph',mask(values[current]));
+    points.geometry.setAttribute('monogram',mask('MH'));
+    wires.geometry.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));
+    wires.geometry.setAttribute('light',new THREE.Float32BufferAttribute(opacity,1));
+    set('mobile',+phone);
   }
 
-  document.addEventListener('visibilitychange', () => {
-    setRunning(!document.hidden);
+  const art=$('.number-art');
+  const model=$('.model'), monogram=$('.monogram'), home=$('#home'), impact=$('#impact'), contact=$('#contact');
+  const pointer=new THREE.Vector2();
+  let width,height,ratio,previous=0,elapsed=0,transition=0,expansion=0,visible=false,frame=0;
+  let samples=0,cost=0;
+  function resolution(){
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(width,height,false);
+    set('dpr',ratio);
+  }
+  function resize(){
+    width=canvas.clientWidth; height=canvas.clientHeight;
+    uniforms.screenSize.value.set(width,height);
+    ratio=Math.min(devicePixelRatio,small.matches?1.35:1.75,Math.sqrt(4400000/(width*height)));
+    resolution();
+    request();
+  }
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  function draw(now){
+    frame=0;
+    if(document.hidden||!visible)return;
+    const dt=Math.min(80,now-previous);
+    previous=now;
+    if(!reduced.matches){
+      elapsed+=dt*.001;
+      if(dt>0 && ++samples<=120)cost+=dt;
+      if(samples===120){
+        if(cost>2620&&ratio>1){ratio=Math.max(1,ratio*.8);resolution();}
+        samples=cost=0;
+      }
+    }
+    const hero=model.getBoundingClientRect(), end=monogram.getBoundingClientRect();
+    const distance=home.offsetHeight-home.firstElementChild.offsetHeight;
+    const metricDistance=impact.offsetHeight-impact.firstElementChild.offsetHeight;
+    const start=impact.getBoundingClientRect().top;
+    const progress=metricDistance>0?clamp(-start/metricDistance):0;
+    const index=Math.min(4,Math.floor(progress*5));
+    if(current!==index){
+      current=index;
+      points.geometry.setAttribute('glyph',mask(values[index]));
+      transition=1;
+    }
+    transition=reduced.matches?0:Math.max(0,transition-dt*.002);
+    const leave=reduced.matches?0:clamp(1-start/height);
+    const phase=reduced.matches?0:Math.max(0,(-start-metricDistance)/height);
+    const enter=reduced.matches?Number(contact.getBoundingClientRect().top<height):clamp(1-contact.getBoundingClientRect().top/height);
+    const desired=distance>0?clamp(scrollY/distance):+model.classList.contains('expanded');
+    expansion=distance>0||reduced.matches?desired:expansion+(desired-expansion)*.12;
+    const target=art.getBoundingClientRect();
+    const mix=THREE.MathUtils.lerp;
+    uniforms.centre.value.set(mix(hero.left+hero.width/2,target.left+hero.width*.375,leave),mix(hero.top+hero.height*.5,target.height?target.top+target.height*.5:-height,leave));
+    uniforms.endCentre.value.set(end.left+end.width/2,end.top+end.height*.5);
+    uniforms.tilt.value.lerp(pointer,.065);
+    set('size',hero.width);set('endSize',end.width);
+    set('time',elapsed);set('open',expansion);set('phase',phase);
+    set('dissolve',leave);set('number',transition);set('closing',enter);
+    renderer.render(scene,camera);
+    if(!reduced.matches)request();
+  }
+  function request(){
+    if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw);
+  }
+  function resume(){
+    cancelAnimationFrame(frame);frame=0;previous=performance.now();request();
+  }
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume();}).observe(canvas);
+  document.addEventListener('visibilitychange',resume);
+  $('.layers-toggle').addEventListener('click',request);
+  addEventListener('resize',resize);
+  addEventListener('scroll',request,{passive:true});
+  addEventListener('pointermove',e=>{
+    if(!small.matches&&!reduced.matches)pointer.set(e.clientX/width*2-1,e.clientY/height*2-1);
   });
-  setRunning(true);
-
-  if (prefersReduced) {
-    uniforms.uTime.value = 14;
-    camera.position.set(...CAM.dune.pos);
-    camera.lookAt(...CAM.dune.look);
-    renderer.render(scene, camera);
-    setRunning(false);
-  }
-})();
+  small.addEventListener('change',assemble);
+  reduced.addEventListener('change',resize);
+  assemble();resize();
+  document.fonts.ready.then(()=>{
+    points.geometry.setAttribute('monogram',mask('MH'));
+    request();
+  });
+}

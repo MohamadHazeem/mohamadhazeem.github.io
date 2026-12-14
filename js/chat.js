@@ -1,10 +1,13 @@
 /* ============================================================
    Ask Hazeem AI — portfolio chat concierge (Google Gemini)
-   Classic script, theme-aware, no dependencies.
+   Inline console and floating shortcut.
    ============================================================ */
 (() => {
   const cfg = () => window.HAZEEM_AI || {};
-  const hasWorker = () => !!cfg().workerUrl && !/PASTE_YOUR/.test(cfg().workerUrl);
+  // The bundled worker accepts only production and the original local preview.
+  const supported = () => !cfg().workerUrl?.includes('lingering-cherry-f54d.') ||
+    ['https://mohamadhazeem.github.io', 'http://localhost:4173', 'http://127.0.0.1:4173'].includes(location.origin);
+  const hasWorker = () => supported() && !!cfg().workerUrl && !/PASTE_YOUR/.test(cfg().workerUrl);
   const hasKey = () => !!cfg().apiKey && !/PASTE_YOUR/.test(cfg().apiKey);
   const keyMissing = () => !hasWorker() && !hasKey();
   const ENDPOINT = () => hasWorker()
@@ -40,16 +43,13 @@ If someone asks about hiring or a project, invite them to email me at mhamadhaze
   const widget = document.querySelector('.chat-widget');
   if (!widget) return;
   const fab = widget.querySelector('.chat-fab');
-  const panel = widget.querySelector('.chat-panel');
   const log = widget.querySelector('.chat-log');
   const form = widget.querySelector('.chat-form');
   const input = widget.querySelector('.chat-input');
-  const closeBtn = widget.querySelector('.chat-close');
   const suggestWrap = widget.querySelector('.chat-suggest');
 
   const history = [];
   let busy = false;
-  let opened = false;
 
   function bubble(role, text) {
     const b = document.createElement('div');
@@ -69,52 +69,27 @@ If someone asks about hiring or a project, invite them to email me at mhamadhaze
     return b;
   }
 
-  let closeTimer = null;
-  function setOpen(open) {
-    fab.setAttribute('aria-expanded', String(open));
-    if (open) {
-      clearTimeout(closeTimer);
-      panel.classList.remove('closing');
-      panel.hidden = false;
-      widget.classList.add('open');
-      if (!opened) {
-        opened = true;
-        bubble('ai', keyMissing()
-          ? "Hi! I'm Hazeem AI — but I'm not connected yet. Site owner: deploy the Cloudflare Worker (see cloudflare-worker.js) and paste its URL into js/config.js."
-          : "Hi, Mohamad here — well, my AI twin. Ask me anything about my work, how I use AI, or how we could work together.");
-      }
-      setTimeout(() => input.focus(), 80);
-    } else {
-      panel.classList.add('closing');
-      closeTimer = setTimeout(() => {
-        panel.hidden = true;
-        panel.classList.remove('closing');
-        widget.classList.remove('open');
-      }, 330);
-    }
-  }
-
-  let lastToggle = 0;
-  fab.addEventListener('click', () => {
-    const now = performance.now();
-    if (now - lastToggle < 300) return;
-    lastToggle = now;
-    setOpen(panel.hidden);
-  });
-  closeBtn.addEventListener('click', () => setOpen(false));
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !panel.hidden) setOpen(false);
-  });
+  const offline = 'My AI twin is offline here. You can still explore the portfolio or email me at mhamadhazeem2001@gmail.com.';
+  const saved = new Map([
+    ['How do you win bids?', 'I trace each requirement from discovery through architecture, effort and licensing to the final price. I use AI for the first drafts and bring people in for bid, architecture, pricing and final reviews.'],
+    ['What AI agents have you built?', 'My team and I have built agents for recruitment, onboarding, finance, compliance and tenders. Our Contact Center Agent supports Saudi and Gulf Arabic across voice, WhatsApp and web chat.'],
+    ['How can we work together?', 'Email me at mhamadhazeem2001@gmail.com with the opportunity, your deadline and the challenge you’re trying to solve.']
+  ]);
+  bubble('ai', keyMissing() ? 'Live chat is offline here. Choose a suggested question for a saved answer, or email me at mhamadhazeem2001@gmail.com.' : 'Hi, I’m Mohamad’s AI twin. Ask me about my work, my approach to a bid or how we could work together.');
+  fab.addEventListener('click', () => input.focus({preventScroll:true}));
+  new IntersectionObserver(([entry]) => {
+    fab.classList.toggle('away', entry.isIntersecting);
+  }, {threshold: 0.1}).observe(widget);
 
   async function send(text) {
     const msg = text.trim();
     if (!msg || busy) return;
-    if (suggestWrap) suggestWrap.remove();
+    if (suggestWrap && !keyMissing()) suggestWrap.remove();
     bubble('user', msg);
     input.value = '';
 
     if (keyMissing()) {
-      bubble('ai', "I'd love to answer, but my API key isn't set up yet. Meanwhile — everything about me is on this page, and you can reach me at mhamadhazeem2001@gmail.com.");
+      bubble('ai', saved.get(msg) || offline);
       return;
     }
 
@@ -125,6 +100,7 @@ If someone asks about hiring or a project, invite them to email me at mhamadhaze
     try {
       const res = await fetch(ENDPOINT(), {
         method: 'POST',
+        signal: AbortSignal.timeout(30000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -144,9 +120,7 @@ If someone asks about hiring or a project, invite them to email me at mhamadhaze
       t.remove();
       const friendly = /429/.test(err.message)
         ? "I'm getting a lot of questions right now — give me a minute and try again."
-        : /40[013]/.test(err.message)
-          ? 'My connection to Gemini was refused — the API key may be invalid or restricted for this domain.'
-          : "Something went sideways on my end. Try again — or just email me at mhamadhazeem2001@gmail.com.";
+        : offline;
       bubble('ai', friendly);
       history.pop();
     } finally {

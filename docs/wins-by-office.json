@@ -1,0 +1,12 @@
+{
+  "source": "Netways CRM, won opportunities Mohamad Hazeem contributed to (668), grouped by delivering office. Counts only; never publish per-deal or per-region values.",
+  "total": {"won_opportunities": 668, "customers": "190+", "won_value_sar": "430M+", "won_value_usd": "115M+", "certifications": 14, "team": 5},
+  "offices": [
+    {"city": "Riyadh", "country": "Saudi Arabia", "lat": 24.7136, "lon": 46.6753, "won": 364},
+    {"city": "Jeddah", "country": "Saudi Arabia", "lat": 21.4858, "lon": 39.1925, "won": 197},
+    {"city": "Doha", "country": "Qatar", "lat": 25.2854, "lon": 51.5310, "won": 80},
+    {"city": "Manama", "country": "Bahrain", "lat": 26.2285, "lon": 50.5860, "won": 11},
+    {"city": "Kuwait City", "country": "Kuwait", "lat": 29.3759, "lon": 47.9774, "won": 1},
+    {"city": "Other offices", "country": "", "lat": null, "lon": null, "won": 15}
+  ]
+}
